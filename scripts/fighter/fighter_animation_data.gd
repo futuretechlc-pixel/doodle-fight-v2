@@ -64,8 +64,11 @@ const ATTACK_PHASES := {
 # Clip table: duration in seconds (contract §12) and pose keys.
 # Each key: {"t": time, "rot": {bone: radians}, "pos": {bone: Vector2}}.
 # "pos" is optional and only used for the pelvis bob. Bones not listed in
-# a key keep their previous pose; the builder inserts the rest pose at t=0
-# and holds the last pose to the clip end.
+# a non-empty key keep their previous pose — but an empty rot dict ({})
+# returns every bone to rest at that time, which is how a clip ends (its
+# final key is {}) and how idle breathes back to rest mid-loop. The
+# builder inserts the rest pose at t=0 and holds the last pose to the
+# clip end.
 const CLIPS := {
 	Anim.IDLE: {"duration": 2.00, "keys": [
 		{"t": 0.00, "rot": {}},

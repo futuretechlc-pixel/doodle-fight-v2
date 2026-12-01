@@ -81,6 +81,13 @@ static func _build_clip(anim_name: StringName, bone_paths: Dictionary) -> Animat
 # bone) for a bone. The first key is the rest pose (0.0) at t=0 when the
 # clip's first pose key is later, and the last pose is held to the clip
 # end, so no bone ever jumps at a clip boundary.
+# An empty rot dict is an explicit return to rest: every moved bone goes
+# to 0.0 at that time. A bone omitted from a NON-empty rot dict still
+# keeps its previous pose — that is how partial recovery keys work (e.g.
+# vesper_heavy at t=0.90 lists only three bones). Carrying the last key
+# forward on empty dicts too pinned the previous pose instead: it froze
+# vesper_light_1 in its strike pose from t=0.35 to its final {} key at
+# t=0.75, and no clip's final {} key ever returned to rest.
 static func _add_bone_track(anim: Animation, bone_name: String, bone_path: String, keys: Array, duration: float) -> void:
 	var rot_track := anim.add_track(Animation.TYPE_VALUE)
 	anim.track_set_path(rot_track, NodePath(bone_path + ":rotation"))
@@ -106,13 +113,22 @@ static func _add_bone_track(anim: Animation, bone_name: String, bone_path: Strin
 	for key in keys:
 		var t: float = float(key["t"])
 		var rot: Dictionary = key.get("rot", {})
-		if rot.has(bone_name):
+		if rot.is_empty():
+			# Empty dict: return to rest, do not carry the last key forward.
+			last_rot = 0.0
+		elif rot.has(bone_name):
 			last_rot = float(rot[bone_name])
+		# A bone omitted from a non-empty dict keeps its previous pose.
 		anim.track_insert_key(rot_track, t, last_rot)
 		if has_pos:
 			var pos: Dictionary = key.get("pos", {})
-			if pos.has(bone_name):
+			if key.has("pos") and pos.is_empty():
+				# Explicit empty pos dict: the bone goes back to rest.
+				last_pos = Vector2.ZERO
+			elif pos.has(bone_name):
 				last_pos = pos[bone_name] as Vector2
+			# No pos entry at all: the bone keeps its previous position
+			# (most keys omit pos entirely; only walk/run bob the pelvis).
 			anim.track_insert_key(pos_track, t, last_pos)
 	# Hold the last pose to the clip end so the clip never snaps back early.
 	if float(keys[keys.size() - 1]["t"]) < duration:
