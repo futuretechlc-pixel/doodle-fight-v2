@@ -148,10 +148,18 @@ func _physics_process(delta: float) -> void:
 	_state_machine.update(delta, ctx)
 
 
-# Restores full health and stamina (round start, test setup).
+# Restores full health and stamina (round start, test setup). Also
+# returns the state machine to idle: a fighter defeated in the previous
+# round stays in DEATH otherwise (the state is terminal and update()
+# never leaves it), so the next round would start with a corpse that
+# cannot move or attack. Guarded for a null machine: reset_stats is
+# only called after _ready, but a subclass or test double could call
+# it earlier.
 func reset_stats() -> void:
 	current_health = max_health
 	current_stamina = max_stamina
+	if _state_machine != null:
+		_state_machine.reset()
 
 
 # Sets the desired walk direction (-1 left, 0 still, 1 right). The body

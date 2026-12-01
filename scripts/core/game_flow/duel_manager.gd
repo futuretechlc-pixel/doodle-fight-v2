@@ -257,12 +257,21 @@ func _timeout_winner():
 
 
 # Returns both fighters to their spawns, restores full health and
-# stamina, and faces them toward each other.
+# stamina, and faces them toward each other. Also resets the combat
+# adapter's per-fighter state (defeat flag, combo, guard, parry):
+# without it the round-1 defeat flag survives into round 2, so
+# resolve_hit drops every hit on the previously defeated fighter and
+# request_attack refuses their attacks — the round can only end by
+# timeout. Duck-typed: the mock adapter has no reset_fighter_state and
+# is skipped.
 func _reset_fighters() -> void:
 	EnemyController.set_fighter_position(_player, player_spawn)
 	EnemyController.set_fighter_position(_enemy, enemy_spawn)
 	_player.call("reset_stats")
 	_enemy.call("reset_stats")
+	if _combat_adapter != null and _combat_adapter.has_method("reset_fighter_state"):
+		_combat_adapter.reset_fighter_state(_player)
+		_combat_adapter.reset_fighter_state(_enemy)
 	_player.call("face_direction", 1)
 	_enemy.call("face_direction", -1)
 
