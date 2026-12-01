@@ -14,6 +14,10 @@ const BASE_VIEWPORT_SIZE: Vector2 = Vector2(1280.0, 720.0)
 
 var _layers: Array[Parallax2D] = []
 var _layer_sprites: Array[Sprite2D] = []
+# True once _collect_layers has run. The public getters check it so the
+# layer list is correct even when asked before _ready runs (see
+# _ensure_layers).
+var _layers_collected: bool = false
 var _last_camera_pos: Vector2 = Vector2.INF
 var _last_camera_zoom: Vector2 = Vector2.INF
 var _last_viewport_size: Vector2 = Vector2.INF
@@ -28,6 +32,7 @@ func _ready() -> void:
 func _collect_layers() -> void:
 	_layers.clear()
 	_layer_sprites.clear()
+	_layers_collected = true
 
 	if not layer_paths.is_empty():
 		for path: NodePath in layer_paths:
@@ -93,12 +98,28 @@ func update_framing(camera_center: Vector2, camera_zoom: Vector2) -> void:
 		if sprite != null and i < _layers.size() - 1:
 			sprite.scale = Vector2(cover_scale, cover_scale)
 
+# Makes sure the layers are collected even when a caller asks before
+# _ready runs. A SceneTree harness (the graphics audit) instantiates the
+# arena and queries it inside _initialize, where the root is not inside
+# the tree yet and _ready has not fired — without this, get_layer_count()
+# reports 0 even though all six layers exist in the scene. Collecting
+# here is safe: the children are part of the instantiated scene, and
+# get_node_or_null resolves them without the tree.
+func _ensure_layers() -> void:
+	if _layers_collected:
+		return
+	_collect_layers()
+	apply_scroll_factors()
+
+
 # Returns the configured layer count for validation and audit checks.
 func get_layer_count() -> int:
+	_ensure_layers()
 	return _layers.size()
 
 # Returns a copy of the active horizontal scroll scales for each parallax layer.
 func get_scroll_scales() -> Array[float]:
+	_ensure_layers()
 	var scales: Array[float] = []
 	for layer: Parallax2D in _layers:
 		scales.append(layer.scroll_scale.x)
