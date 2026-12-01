@@ -1,0 +1,197 @@
+; VEILBREAK fighter base scene — the reusable rig every fighter inherits.
+; Contract reference: docs/FIGHTER_CONTRACT.md §7 (exact tree, node paths,
+; collision layers). Bone rest transforms use the contract §4 proportions:
+; legs 43 + 38 px put the hip at -81; spine 35 + 36, neck 9, head 28.
+; Thighs are children of root (contract §1.1, GDD §4.1), NOT of pelvis.
+; Every Bone2D has exactly one Sprite2D child; textures, scales and
+; z_index are assigned at runtime by FighterController (no committed PNGs).
+; The BodyShape capsule is this package's addition: a CharacterBody2D needs
+; a shape to stand on the arena floor (GDD body layers 1/2).
+
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/fighter/fighter_controller.gd" id="1_fc"]
+[ext_resource type="Script" path="res://scripts/fighter/fighter_state_machine.gd" id="2_fsm"]
+[ext_resource type="Script" path="res://scripts/fighter/weapon_socket.gd" id="3_ws"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_body"]
+height = 170.0
+radius = 28.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hurt"]
+size = Vector2(64, 190)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_light"]
+size = Vector2(100, 80)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_heavy"]
+size = Vector2(130, 100)
+
+[node name="FighterRoot" type="CharacterBody2D"]
+collision_layer = 1
+collision_mask = 1
+
+[node name="FighterController" type="Node" parent="."]
+script = ExtResource("1_fc")
+
+[node name="FighterStateMachine" type="Node" parent="."]
+script = ExtResource("2_fsm")
+
+[node name="SkeletonContainer" type="Node2D" parent="."]
+
+[node name="Skeleton2D" type="Skeleton2D" parent="SkeletonContainer"]
+
+[node name="root" type="Bone2D" parent="SkeletonContainer/Skeleton2D"]
+rest = Transform2D(1, 0, 0, 1, 0, 0)
+
+[node name="pelvis" type="Bone2D" parent="SkeletonContainer/Skeleton2D/root"]
+rest = Transform2D(0, -1, 1, 0, 0, -81)
+
+[node name="Sprite2D" type="Sprite2D" parent="SkeletonContainer/Skeleton2D/root/pelvis"]
+
+[node name="spine_lower" type="Bone2D" parent="SkeletonContainer/Skeleton2D/root/pelvis"]
+rest = Transform2D(1, 0, 0, 1, 35, 0)
+
+[node name="Sprite2D" type="Sprite2D" parent="SkeletonContainer/Skeleton2D/root/pelvis/spine_lower"]
+
+[node name="spine_upper" type="Bone2D" parent="SkeletonContainer/Skeleton2D/root/pelvis/spine_lower"]
+rest = Transform2D(1, 0, 0, 1, 36, 0)
+
+[node name="Sprite2D" type="Sprite2D" parent="SkeletonContainer/Skeleton2D/root/pelvis/spine_lower/spine_upper"]
+
+[node name="neck" type="Bone2D" parent="SkeletonContainer/Skeleton2D/root/pelvis/spine_lower/spine_upper"]
+rest = Transform2D(1, 0, 0, 1, 36, 0)
+
+[node name="Sprite2D" type="Sprite2D" parent="SkeletonContainer/Skeleton2D/root/pelvis/spine_lower/spine_upper/neck"]
+
+[node name="head" type="Bone2D" parent="SkeletonContainer/Skeleton2D/root/pelvis/spine_lower/spine_upper/neck"]
+rest = Transform2D(1, 0, 0, 1, 9, 0)
+
+[node name="Sprite2D" type="Sprite2D" parent="SkeletonContainer/Skeleton2D/root/pelvis/spine_lower/spine_upper/neck/head"]
+
+[node name="shoulder_l" type="Bone2D" parent="SkeletonContainer/Skeleton2D/root/pelvis/spine_lower/spine_upper"]
+rest = Transform2D(-1, 0, 0, -1, 24, -16)
+
+[node name="Sprite2D" type="Sprite2D" parent="SkeletonContainer/Skeleton2D/root/pelvis/spine_lower/spine_upper/shoulder_l"]
+
+[node name="upper_arm_l" type="Bone2D" parent="SkeletonContainer/Skeleton2D/root/pelvis/spine_lower/spine_upper/shoulder_l"]
+rest = Transform2D(1, 0, 0, 1, 0, 0)
+
+[node name="Sprite2D" type="Sprite2D" parent="SkeletonContainer/Skeleton2D/root/pelvis/spine_lower/spine_upper/shoulder_l/upper_arm_l"]
+
+[node name="forearm_l" type="Bone2D" parent="SkeletonContainer/Skeleton2D/root/pelvis/spine_lower/spine_upper/shoulder_l/upper_arm_l"]
+rest = Transform2D(1, 0, 0, 1, 31, 0)
+
+[node name="Sprite2D" type="Sprite2D" parent="SkeletonContainer/Skeleton2D/root/pelvis/spine_lower/spine_upper/shoulder_l/upper_arm_l/forearm_l"]
+
+[node name="hand_l" type="Bone2D" parent="SkeletonContainer/Skeleton2D/root/pelvis/spine_lower/spine_upper/shoulder_l/upper_arm_l/forearm_l"]
+rest = Transform2D(1, 0, 0, 1, 28, 0)
+
+[node name="Sprite2D" type="Sprite2D" parent="SkeletonContainer/Skeleton2D/root/pelvis/spine_lower/spine_upper/shoulder_l/upper_arm_l/forearm_l/hand_l"]
+
+[node name="shoulder_r" type="Bone2D" parent="SkeletonContainer/Skeleton2D/root/pelvis/spine_lower/spine_upper"]
+rest = Transform2D(-1, 0, 0, -1, 24, 16)
+
+[node name="Sprite2D" type="Sprite2D" parent="SkeletonContainer/Skeleton2D/root/pelvis/spine_lower/spine_upper/shoulder_r"]
+
+[node name="upper_arm_r" type="Bone2D" parent="SkeletonContainer/Skeleton2D/root/pelvis/spine_lower/spine_upper/shoulder_r"]
+rest = Transform2D(1, 0, 0, 1, 0, 0)
+
+[node name="Sprite2D" type="Sprite2D" parent="SkeletonContainer/Skeleton2D/root/pelvis/spine_lower/spine_upper/shoulder_r/upper_arm_r"]
+
+[node name="forearm_r" type="Bone2D" parent="SkeletonContainer/Skeleton2D/root/pelvis/spine_lower/spine_upper/shoulder_r/upper_arm_r"]
+rest = Transform2D(1, 0, 0, 1, 31, 0)
+
+[node name="Sprite2D" type="Sprite2D" parent="SkeletonContainer/Skeleton2D/root/pelvis/spine_lower/spine_upper/shoulder_r/upper_arm_r/forearm_r"]
+
+[node name="hand_r" type="Bone2D" parent="SkeletonContainer/Skeleton2D/root/pelvis/spine_lower/spine_upper/shoulder_r/upper_arm_r/forearm_r"]
+rest = Transform2D(1, 0, 0, 1, 28, 0)
+
+[node name="Sprite2D" type="Sprite2D" parent="SkeletonContainer/Skeleton2D/root/pelvis/spine_lower/spine_upper/shoulder_r/upper_arm_r/forearm_r/hand_r"]
+
+[node name="thigh_l" type="Bone2D" parent="SkeletonContainer/Skeleton2D/root"]
+rest = Transform2D(0, 1, -1, 0, -12, -81)
+
+[node name="Sprite2D" type="Sprite2D" parent="SkeletonContainer/Skeleton2D/root/thigh_l"]
+
+[node name="shin_l" type="Bone2D" parent="SkeletonContainer/Skeleton2D/root/thigh_l"]
+rest = Transform2D(1, 0, 0, 1, 43, 0)
+
+[node name="Sprite2D" type="Sprite2D" parent="SkeletonContainer/Skeleton2D/root/thigh_l/shin_l"]
+
+[node name="foot_l" type="Bone2D" parent="SkeletonContainer/Skeleton2D/root/thigh_l/shin_l"]
+rest = Transform2D(0, -1, 1, 0, 38, 0)
+
+[node name="Sprite2D" type="Sprite2D" parent="SkeletonContainer/Skeleton2D/root/thigh_l/shin_l/foot_l"]
+
+[node name="thigh_r" type="Bone2D" parent="SkeletonContainer/Skeleton2D/root"]
+rest = Transform2D(0, 1, -1, 0, 12, -81)
+
+[node name="Sprite2D" type="Sprite2D" parent="SkeletonContainer/Skeleton2D/root/thigh_r"]
+
+[node name="shin_r" type="Bone2D" parent="SkeletonContainer/Skeleton2D/root/thigh_r"]
+rest = Transform2D(1, 0, 0, 1, 43, 0)
+
+[node name="Sprite2D" type="Sprite2D" parent="SkeletonContainer/Skeleton2D/root/thigh_r/shin_r"]
+
+[node name="foot_r" type="Bone2D" parent="SkeletonContainer/Skeleton2D/root/thigh_r/shin_r"]
+rest = Transform2D(0, -1, 1, 0, 38, 0)
+
+[node name="Sprite2D" type="Sprite2D" parent="SkeletonContainer/Skeleton2D/root/thigh_r/shin_r/foot_r"]
+
+[node name="WeaponSockets" type="Node2D" parent="."]
+
+[node name="WeaponSocket_R" type="Marker2D" parent="WeaponSockets"]
+z_index = -8
+script = ExtResource("3_ws")
+bone_name = "hand_r"
+
+[node name="WeaponSocket_L" type="Marker2D" parent="WeaponSockets"]
+z_index = -8
+script = ExtResource("3_ws")
+bone_name = "hand_l"
+
+[node name="WeaponSocket_SecondaryGrip" type="Marker2D" parent="WeaponSockets"]
+z_index = -8
+script = ExtResource("3_ws")
+bone_name = "hand_l"
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+
+[node name="Combat" type="Node2D" parent="."]
+
+[node name="Hurtbox" type="Area2D" parent="Combat"]
+collision_layer = 3
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/Hurtbox"]
+position = Vector2(0, -95)
+shape = SubResource("RectangleShape2D_hurt")
+
+[node name="LightHitbox" type="Area2D" parent="Combat"]
+collision_layer = 5
+collision_mask = 4
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/LightHitbox"]
+position = Vector2(45, -110)
+shape = SubResource("RectangleShape2D_light")
+disabled = true
+
+[node name="HeavyHitbox" type="Area2D" parent="Combat"]
+collision_layer = 5
+collision_mask = 4
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/HeavyHitbox"]
+position = Vector2(60, -110)
+shape = SubResource("RectangleShape2D_heavy")
+disabled = true
+
+[node name="GroundCheck" type="RayCast2D" parent="."]
+target_position = Vector2(0, 10)
+collision_mask = 1
+
+[node name="BodyShape" type="CollisionShape2D" parent="."]
+position = Vector2(0, -85)
+shape = SubResource("CapsuleShape2D_body")
+
+[node name="Audio" type="AudioStreamPlayer2D" parent="."]

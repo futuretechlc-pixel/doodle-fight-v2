@@ -1,0 +1,19 @@
+; Ryka — fast, aggressive fighter. Inherits the fighter base scene and
+; overrides only the controller stats: amber accent, faster and lighter
+; than Kael (speed 290, jump -440, health 900, stamina 110, regen 20/s).
+; Contract reference: docs/FIGHTER_CONTRACT.md §9.
+
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/fighters/fighter_base.tscn" id="1_base"]
+
+[node name="Ryka" instance=ExtResource("1_base")]
+
+[node name="FighterController" parent="." index="0"]
+character_id = "ryka"
+accent_color = Color(1, 0.71, 0.28, 1)
+move_speed = 290.0
+jump_velocity = -440.0
+max_health = 900.0
+max_stamina = 110.0
+stamina_regen = 20.0

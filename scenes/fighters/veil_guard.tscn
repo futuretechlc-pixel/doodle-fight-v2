@@ -1,0 +1,33 @@
+; Veil Guard — heavy enemy archetype. Inherits the fighter base scene and
+; overrides the controller stats (red accent, broader and slower: speed 240,
+; jump -400, health 1000, stamina 100, regen 15/s) plus the collision
+; layers: enemy body on layer 2, hurtbox on layer 4, hitboxes on layer 6
+; detecting the player's hurtbox on layer 3 (contract §7, GDD §10.4).
+; Contract reference: docs/FIGHTER_CONTRACT.md §9.
+
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/fighters/fighter_base.tscn" id="1_base"]
+
+[node name="VeilGuard" instance=ExtResource("1_base")]
+collision_layer = 2
+
+[node name="FighterController" parent="." index="0"]
+character_id = "veil_guard"
+accent_color = Color(1, 0.27, 0.36, 1)
+move_speed = 240.0
+jump_velocity = -400.0
+max_health = 1000.0
+max_stamina = 100.0
+stamina_regen = 15.0
+
+[node name="Hurtbox" parent="Combat" index="0"]
+collision_layer = 4
+
+[node name="LightHitbox" parent="Combat" index="1"]
+collision_layer = 6
+collision_mask = 3
+
+[node name="HeavyHitbox" parent="Combat" index="2"]
+collision_layer = 6
+collision_mask = 3
