@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="720" viewBox="0 0 2560 720">
+  <defs>
+    <!-- Faint vertical energy stream rising from the abyss -->
+    <linearGradient id="abyssStream" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#42E9FF" stop-opacity="0.34"/>
+      <stop offset="50%" stop-color="#42E9FF" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#42E9FF" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Floating stone shard fill -->
+    <linearGradient id="shardStone" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#25344D"/>
+      <stop offset="45%" stop-color="#171C2B"/>
+      <stop offset="100%" stop-color="#090B13"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Faint ascending energy streams flanking the arena abyss -->
+  <g>
+    <rect x="330" y="180" width="3" height="540" fill="url(#abyssStream)"/>
+    <rect x="445" y="260" width="2" height="460" fill="url(#abyssStream)" opacity="0.75"/>
+    <rect x="760" y="290" width="2" height="430" fill="url(#abyssStream)" opacity="0.55"/>
+    <rect x="1800" y="290" width="2" height="430" fill="url(#abyssStream)" opacity="0.55"/>
+    <rect x="2115" y="260" width="2" height="460" fill="url(#abyssStream)" opacity="0.75"/>
+    <rect x="2230" y="180" width="3" height="540" fill="url(#abyssStream)"/>
+  </g>
+
+  <!-- Suspended broken monolith blocks & rune shards -->
+  <g fill="url(#shardStone)" stroke="#25344D" stroke-width="1.2">
+    <!-- Left abyss floating cluster -->
+    <polygon points="285,365 322,340 348,372 332,418 292,404"/>
+    <line x1="316" y1="354" x2="316" y2="398" stroke="#42E9FF" stroke-width="1.5" stroke-opacity="0.6"/>
+
+    <polygon points="392,275 416,262 428,288 404,302"/>
+    <polygon points="435,445 468,430 482,458 452,476"/>
+    <polygon points="695,215 718,202 728,226 706,238"/>
+    <polygon points="742,615 776,600 792,626 758,642"/>
+
+    <!-- High upper-center subtle floating debris -->
+    <polygon points="1095,148 1118,138 1126,158 1104,166"/>
+    <polygon points="1455,148 1478,138 1486,158 1464,166"/>
+
+    <!-- Right abyss floating cluster -->
+    <polygon points="1818,615 1852,600 1868,626 1834,642"/>
+    <polygon points="1842,215 1865,202 1875,226 1853,238"/>
+    <polygon points="2092,445 2125,430 2139,458 2109,476"/>
+    <polygon points="2144,275 2168,262 2180,288 2156,302"/>
+
+    <polygon points="2222,365 2258,340 2285,372 2268,418 2228,404"/>
+    <line x1="2254" y1="354" x2="2254" y2="398" stroke="#42E9FF" stroke-width="1.5" stroke-opacity="0.6"/>
+  </g>
+
+  <!-- Tiny suspended energy motes along streams -->
+  <g fill="#42E9FF" opacity="0.55">
+    <circle cx="331" cy="310" r="2.2"/>
+    <circle cx="331" cy="465" r="1.8"/>
+    <circle cx="446" cy="355" r="1.8"/>
+    <circle cx="761" cy="380" r="1.6"/>
+    <circle cx="1801" cy="380" r="1.6"/>
+    <circle cx="2116" cy="355" r="1.8"/>
+    <circle cx="2231" cy="310" r="2.2"/>
+    <circle cx="2231" cy="465" r="1.8"/>
+  </g>
+</svg>
