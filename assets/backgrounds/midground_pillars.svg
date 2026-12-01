@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="720" viewBox="0 0 2560 720">
+  <defs>
+    <!-- Midground stone pillar gradient kept darker than sky/ruins, lighter than main fighter silhouette -->
+    <linearGradient id="midPillarGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#101727"/>
+      <stop offset="55%" stop-color="#171C2B"/>
+      <stop offset="100%" stop-color="#25344D"/>
+    </linearGradient>
+
+    <!-- Subtle cyan energy conduit inside selected pillars -->
+    <linearGradient id="pillarEnergy" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#42E9FF" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#42E9FF" stop-opacity="0.45"/>
+      <stop offset="70%" stop-color="#42E9FF" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#42E9FF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Far-left broken ceremonial column -->
+  <g fill="url(#midPillarGrad)">
+    <polygon points="165,640 175,140 245,140 255,640"/>
+    <rect x="155" y="122" width="110" height="22" rx="2"/>
+    <rect x="150" y="610" width="120" height="30"/>
+    <!-- Carved vertical fluting -->
+    <rect x="192" y="160" width="6" height="430" fill="#101727" opacity="0.7"/>
+    <rect x="210" y="160" width="6" height="430" fill="#101727" opacity="0.7"/>
+    <rect x="228" y="160" width="6" height="430" fill="#101727" opacity="0.7"/>
+  </g>
+
+  <!-- Left arena flanking broken pillar (snapped mid-shaft with floating crown) -->
+  <g fill="url(#midPillarGrad)">
+    <!-- Lower broken shaft -->
+    <polygon points="560,640 572,328 595,305 616,322 638,298 652,640"/>
+    <rect x="545" y="608" width="122" height="32"/>
+    <line x1="606" y1="325" x2="606" y2="590" stroke="url(#pillarEnergy)" stroke-width="3"/>
+
+    <!-- Suspended upper pillar capital -->
+    <polygon points="574,235 580,105 642,105 648,235 628,254 606,238 588,252"/>
+    <rect x="562" y="88" width="98" height="20" rx="2"/>
+  </g>
+
+  <!-- Wide central combat framing pillars (kept well clear of center x=1280 combat zone) -->
+  <g fill="url(#midPillarGrad)" opacity="0.92">
+    <!-- Left inner sanctum obelisk -->
+    <polygon points="945,640 956,260 982,235 1005,258 1015,640"/>
+    <rect x="935" y="612" width="90" height="28"/>
+    <line x1="980" y1="255" x2="980" y2="595" stroke="url(#pillarEnergy)" stroke-width="2.5"/>
+
+    <!-- Right inner sanctum obelisk -->
+    <polygon points="1545,640 1555,258 1578,235 1604,260 1615,640"/>
+    <rect x="1535" y="612" width="90" height="28"/>
+    <line x1="1580" y1="255" x2="1580" y2="595" stroke="url(#pillarEnergy)" stroke-width="2.5"/>
+  </g>
+
+  <!-- Right arena flanking broken pillar -->
+  <g fill="url(#midPillarGrad)">
+    <!-- Lower broken shaft -->
+    <polygon points="1908,640 1922,298 1944,322 1965,305 1988,328 2000,640"/>
+    <rect x="1893" y="608" width="122" height="32"/>
+    <line x1="1954" y1="325" x2="1954" y2="590" stroke="url(#pillarEnergy)" stroke-width="3"/>
+
+    <!-- Suspended upper pillar capital -->
+    <polygon points="1912,235 1918,105 1980,105 1986,235 1972,252 1954,238 1932,254"/>
+    <rect x="1900" y="88" width="98" height="20" rx="2"/>
+  </g>
+
+  <!-- Far-right ceremonial column -->
+  <g fill="url(#midPillarGrad)">
+    <polygon points="2305,640 2315,140 2385,140 2395,640"/>
+    <rect x="2295" y="122" width="110" height="22" rx="2"/>
+    <rect x="2290" y="610" width="120" height="30"/>
+    <rect x="2332" y="160" width="6" height="430" fill="#101727" opacity="0.7"/>
+    <rect x="2350" y="160" width="6" height="430" fill="#101727" opacity="0.7"/>
+    <rect x="2368" y="160" width="6" height="430" fill="#101727" opacity="0.7"/>
+  </g>
+</svg>
