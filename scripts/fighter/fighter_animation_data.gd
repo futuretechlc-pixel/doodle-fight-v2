@@ -67,12 +67,28 @@ const ATTACK_PHASES := {
 # a key keep their previous pose; the builder inserts the rest pose at t=0
 # and holds the last pose to the clip end.
 const CLIPS := {
+	# Idle fighting stance (2026-12-02 rear-boot plant fix): Kael stands in
+	# a wide guard — rear leg stepped well back so the rear boot clears the
+	# front leg, front leg slightly forward, front arm extended with the
+	# blade out, rear arm swung back. The stance is keyed at EVERY key so
+	# the breathing sway (t=0.5/1.5) never collapses it back to the rest
+	# pose: thigh_l +0.58, shin_l -0.35, foot_l -0.03 plant the rear boot
+	# FLAT on the ground line (two-link IK from the hip at (0,-81):
+	# ankle (-44,-8), sole +8, the same ground line as the front boot's
+	# sole +9.6 — the previous +1.10/-0.35/-0.40 left the rear sole ~25
+	# world px (~57 screen px) above the front sole because the leg at
+	# that reach cannot touch the floor without dropping the pelvis).
+	# The rear ankle stays at x -44, ~72 world px behind the front ankle,
+	# so the stance keeps its step-out and the rear boot stays clear of
+	# the front leg. The breathing keys only nudge the spine/head/arms by
+	# the original +/-0.06, never the legs or pelvis, so the planted rear
+	# sole cannot lift off the ground line mid-breath.
 	Anim.IDLE: {"duration": 2.00, "keys": [
-		{"t": 0.00, "rot": {}},
-		{"t": 0.50, "rot": {"spine_upper": 0.04, "upper_arm_r": -0.06, "upper_arm_l": -0.06, "head": 0.03}},
-		{"t": 1.00, "rot": {}},
-		{"t": 1.50, "rot": {"spine_upper": 0.04, "upper_arm_r": -0.06, "upper_arm_l": -0.06, "head": -0.02}},
-		{"t": 2.00, "rot": {}},
+		{"t": 0.00, "rot": {"thigh_l": 0.58, "shin_l": -0.35, "foot_l": -0.03, "thigh_r": -0.25, "shin_r": 0.10, "foot_r": 0.15, "upper_arm_l": 0.85, "upper_arm_r": -1.50, "forearm_r": 0.25}},
+		{"t": 0.50, "rot": {"spine_upper": 0.04, "upper_arm_r": -1.56, "upper_arm_l": 0.79, "head": 0.03, "thigh_l": 0.58, "shin_l": -0.35, "foot_l": -0.03, "thigh_r": -0.25, "shin_r": 0.10, "foot_r": 0.15, "forearm_r": 0.25}},
+		{"t": 1.00, "rot": {"thigh_l": 0.58, "shin_l": -0.35, "foot_l": -0.03, "thigh_r": -0.25, "shin_r": 0.10, "foot_r": 0.15, "upper_arm_l": 0.85, "upper_arm_r": -1.50, "forearm_r": 0.25}},
+		{"t": 1.50, "rot": {"spine_upper": 0.04, "upper_arm_r": -1.56, "upper_arm_l": 0.79, "head": -0.02, "thigh_l": 0.58, "shin_l": -0.35, "foot_l": -0.03, "thigh_r": -0.25, "shin_r": 0.10, "foot_r": 0.15, "forearm_r": 0.25}},
+		{"t": 2.00, "rot": {"thigh_l": 0.58, "shin_l": -0.35, "foot_l": -0.03, "thigh_r": -0.25, "shin_r": 0.10, "foot_r": 0.15, "upper_arm_l": 0.85, "upper_arm_r": -1.50, "forearm_r": 0.25}},
 	]},
 	Anim.WALK: {"duration": 1.00, "keys": [
 		{"t": 0.00, "rot": {"thigh_l": -0.45, "thigh_r": 0.45, "shin_l": 0.25, "shin_r": -0.15, "upper_arm_l": 0.30, "upper_arm_r": -0.30, "spine_upper": 0.03}, "pos": {"pelvis": Vector2(0, -2)}},
