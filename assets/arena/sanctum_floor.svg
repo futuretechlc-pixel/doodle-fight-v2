@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="220" viewBox="0 0 2560 220">
+  <defs>
+    <!-- Main combat platform stone gradient -->
+    <linearGradient id="platformBodyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#171C2B"/>
+      <stop offset="16%" stop-color="#090B13"/>
+      <stop offset="100%" stop-color="#090B13"/>
+    </linearGradient>
+
+    <!-- Top walking deck edge bevel highlight -->
+    <linearGradient id="deckTopRim" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#25344D" stop-opacity="0.35"/>
+      <stop offset="25%" stop-color="#8491A8" stop-opacity="0.75"/>
+      <stop offset="50%" stop-color="#42E9FF" stop-opacity="0.85"/>
+      <stop offset="75%" stop-color="#8491A8" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#25344D" stop-opacity="0.35"/>
+    </linearGradient>
+
+    <!-- Glowing floor fissure gradient -->
+    <linearGradient id="crackGlow" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#42E9FF" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#42E9FF" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#25344D" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Main suspended sanctum stone slab (ground plane sits cleanly at y=20) -->
+  <polygon points="120,20 2440,20 2410,56 2345,74 2260,132 2140,154 1980,210 1760,188 1540,218 1280,204 1020,218 800,188 580,210 420,154 300,132 215,74 150,56" fill="url(#platformBodyGrad)"/>
+
+  <!-- Upper stone trim fascia -->
+  <rect x="132" y="20" width="2296" height="16" fill="#171C2B"/>
+
+  <!-- Crisp walkable ground surface line at y=20 -->
+  <line x1="120" y1="20" x2="2440" y2="20" stroke="url(#deckTopRim)" stroke-width="3"/>
+  <line x1="140" y1="36" x2="2420" y2="36" stroke="#25344D" stroke-width="1.5" opacity="0.8"/>
+
+  <!-- Chiseled stone block seams along platform fascia -->
+  <g stroke="#090B13" stroke-width="2.5">
+    <line x1="360" y1="20" x2="360" y2="36"/>
+    <line x1="580" y1="20" x2="580" y2="36"/>
+    <line x1="800" y1="20" x2="800" y2="36"/>
+    <line x1="1040" y1="20" x2="1040" y2="36"/>
+    <line x1="1280" y1="20" x2="1280" y2="36"/>
+    <line x1="1520" y1="20" x2="1520" y2="36"/>
+    <line x1="1760" y1="20" x2="1760" y2="36"/>
+    <line x1="1980" y1="20" x2="1980" y2="36"/>
+    <line x1="2200" y1="20" x2="2200" y2="36"/>
+  </g>
+
+  <!-- Central sanctum medallion and boundary markers -->
+  <g fill="none" stroke="#25344D" stroke-width="2">
+    <polygon points="1280,44 1326,88 1280,132 1234,88"/>
+    <polygon points="1280,58 1312,88 1280,118 1248,88" stroke="#42E9FF" stroke-opacity="0.45"/>
+    <polygon points="720,48 746,74 720,100 694,74"/>
+    <polygon points="1840,48 1866,74 1840,100 1814,74"/>
+  </g>
+
+  <!-- Glowing energy floor cracks -->
+  <g fill="none" stroke="url(#crackGlow)" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Left fissure network -->
+    <polyline points="540,21 556,48 538,82 564,124 548,162" stroke-width="2.5"/>
+    <polyline points="556,48 592,68 612,96" stroke-width="1.6"/>
+    <polyline points="865,21 852,54 876,92 860,138" stroke-width="2.2"/>
+
+    <!-- Center sanctum fault lines -->
+    <polyline points="1165,21 1184,56 1234,88" stroke-width="2.4"/>
+    <polyline points="1395,21 1376,56 1326,88" stroke-width="2.4"/>
+    <polyline points="1280,132 1272,168 1288,198" stroke-width="2.6"/>
+
+    <!-- Right fissure network -->
+    <polyline points="1695,21 1708,54 1684,92 1700,138" stroke-width="2.2"/>
+    <polyline points="2020,21 2004,48 2022,82 1996,124 2012,162" stroke-width="2.5"/>
+    <polyline points="2004,48 1968,68 1948,96" stroke-width="1.6"/>
+  </g>
+
+  <!-- Shattered edge notches at platform ends -->
+  <g fill="#171C2B" stroke="#25344D" stroke-width="1.5">
+    <polygon points="120,20 158,20 144,44 132,38"/>
+    <polygon points="2440,20 2402,20 2416,44 2428,38"/>
+  </g>
+</svg>

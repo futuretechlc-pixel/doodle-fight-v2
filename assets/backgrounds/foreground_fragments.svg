@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="720" viewBox="0 0 2560 720">
+  <defs>
+    <!-- Deep silhouette tone matching foreground framing elements -->
+    <linearGradient id="fgRockGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#171C2B"/>
+      <stop offset="40%" stop-color="#090B13"/>
+      <stop offset="100%" stop-color="#090B13"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Upper-left foreground ruined cornice overhang (kept high so combat lane stays unobstructed) -->
+  <g fill="url(#fgRockGrad)">
+    <polygon points="0,0 440,0 385,54 290,48 220,96 125,78 55,135 0,120"/>
+    <polygon points="480,0 565,0 535,38 498,26"/>
+  </g>
+
+  <!-- Upper-right foreground ruined cornice overhang -->
+  <g fill="url(#fgRockGrad)">
+    <polygon points="2560,0 2120,0 2175,54 2270,48 2340,96 2435,78 2505,135 2560,120"/>
+    <polygon points="2080,0 1995,0 2025,38 2062,26"/>
+  </g>
+
+  <!-- Lower abyssal foreground rock spurs framing bottom corners below floor plane -->
+  <g fill="#090B13">
+    <!-- Far left foreground boulder silhouette -->
+    <polygon points="0,720 0,535 68,512 135,555 215,530 285,585 360,645 410,720"/>
+    <polyline points="68,512 135,555 215,530" fill="none" stroke="#25344D" stroke-width="2" opacity="0.55"/>
+
+    <!-- Left-mid lower abyssal shard (below y=615 so feet/weapons never overlap) -->
+    <polygon points="520,720 555,638 615,622 678,648 725,720"/>
+    <polyline points="555,638 615,622 678,648" fill="none" stroke="#25344D" stroke-width="1.5" opacity="0.45"/>
+
+    <!-- Right-mid lower abyssal shard -->
+    <polygon points="1835,720 1882,648 1945,622 2005,638 2040,720"/>
+    <polyline points="1882,648 1945,622 2005,638" fill="none" stroke="#25344D" stroke-width="1.5" opacity="0.45"/>
+
+    <!-- Far right foreground boulder silhouette -->
+    <polygon points="2560,720 2560,535 2492,512 2425,555 2345,530 2275,585 2200,645 2150,720"/>
+    <polyline points="2492,512 2425,555 2345,530" fill="none" stroke="#25344D" stroke-width="2" opacity="0.55"/>
+  </g>
+
+  <!-- Suspended foreground debris shards along outer margins -->
+  <g fill="#090B13" stroke="#25344D" stroke-width="1">
+    <polygon points="145,235 178,218 192,248 162,265"/>
+    <polygon points="315,175 338,164 346,186 324,194"/>
+    <polygon points="2415,235 2382,218 2368,248 2398,265"/>
+    <polygon points="2245,175 2222,164 2214,186 2236,194"/>
+  </g>
+</svg>

@@ -1,0 +1,61 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/arena/sanctum_floor.svg" id="1_floor_tex"]
+[ext_resource type="Shader" path="res://shaders/energy_distortion.gdshader" id="2_energy_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_floor_cracks"]
+shader = ExtResource("2_energy_shader")
+shader_parameter/energy_intensity = 0.65
+shader_parameter/rim_color = Color(0.259, 0.914, 1, 1)
+shader_parameter/rim_strength = 0.25
+shader_parameter/rim_width = 1.5
+shader_parameter/silhouette_color = Color(0.035, 0.043, 0.075, 1)
+shader_parameter/shadow_opacity = 1.0
+shader_parameter/damage_flash = 0.0
+shader_parameter/flash_color = Color(0.957, 0.969, 1, 1)
+shader_parameter/flash_strength = 0.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ground"]
+size = Vector2(2320, 48)
+
+[node name="SanctumFloor" type="Node2D"]
+
+[node name="AbyssUnderglow" type="Polygon2D" parent="."]
+position = Vector2(0, 140)
+color = Color(0.063, 0.09, 0.153, 0.92)
+polygon = PackedVector2Array(-1120, 0, 1120, 0, 1280, 260, -1280, 260)
+
+[node name="FloorSprite" type="Sprite2D" parent="."]
+position = Vector2(0, 90)
+texture = ExtResource("1_floor_tex")
+
+[node name="CrackEnergyOverlay" type="Sprite2D" parent="."]
+modulate = Color(0.259, 0.914, 1, 0.32)
+material = SubResource("ShaderMaterial_floor_cracks")
+position = Vector2(0, 90)
+texture = ExtResource("1_floor_tex")
+
+[node name="GroundBody" type="StaticBody2D" parent="."]
+position = Vector2(0, 24)
+collision_layer = 1
+collision_mask = 0
+
+[node name="GroundCollision" type="CollisionShape2D" parent="GroundBody"]
+shape = SubResource("RectangleShape2D_ground")
+
+[node name="SpawnMarkers" type="Node2D" parent="."]
+
+[node name="Player1Spawn" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(-240, 0)
+
+[node name="Player2Spawn" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(240, 0)
+
+[node name="CenterStage" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(0, 0)
+
+[node name="LeftArenaBound" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(-1060, 0)
+
+[node name="RightArenaBound" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(1060, 0)
