@@ -61,6 +61,18 @@ const REST_ORIGINS := {
 	"foot_r": Vector2(38, 0),
 }
 
+# Kael-only rest overrides (2026-12-02 rear-boot fix): Kael's head joint
+# sits 2 px BELOW the neck joint (Vector2(-2, 0)) instead of the base
+# 9 px above it, so the head art meets the torso (scenes/fighters/
+# kael.tscn overrides the base rest). The head art spans only 2.5 px
+# below its joint while the torso art tops out 3.25 px above the neck
+# joint, so at 9 px the head floated with a visible gap; at -2 px the
+# chin and scarf tail meet the torso and Kael reads as one character.
+# Ryka and Veil Guard keep the base rest, so this applies to Kael only.
+const KAEL_REST_OVERRIDES := {
+	"head": Vector2(-2, 0),
+}
+
 var _fighters: Array[Node] = []
 # Swing tests started on one frame and checked on the next: the socket
 # copies its bone in _process, so its position only reflects a new pose
@@ -135,6 +147,10 @@ func _check_fighter(fighter: Node) -> void:
 	for bone_name: String in REST_ORIGINS.keys():
 		var bone: Bone2D = skeleton.find_child(bone_name, true, false)
 		var want_pos: Vector2 = REST_ORIGINS[bone_name]
+		# Kael-only rest override (see KAEL_REST_OVERRIDES): Kael's head
+		# joint sits lower so the head art meets the torso.
+		if label == "Kael" and KAEL_REST_OVERRIDES.has(bone_name):
+			want_pos = KAEL_REST_OVERRIDES[bone_name]
 		_check(bone != null and bone.rest.origin.distance_to(want_pos) < 1.0, label + ": rest origin " + bone_name)
 	# Sockets exist and follow their hand bones (checked after two frames
 	# of socket _process, so the copy has definitely run).
