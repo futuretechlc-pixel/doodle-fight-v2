@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="720" viewBox="0 0 2560 720">
+  <defs>
+    <!-- Ruined stone facade fill kept in dark slate tones to preserve fighter contrast -->
+    <linearGradient id="ruinStoneGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#171C2B"/>
+      <stop offset="100%" stop-color="#101727"/>
+    </linearGradient>
+
+    <!-- Subtle highlight edge from distant sanctum energy -->
+    <linearGradient id="ruinRimGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#25344D" stop-opacity="0.3"/>
+      <stop offset="50%" stop-color="#42E9FF" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#25344D" stop-opacity="0.3"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Left Broken Aqueduct & Ceremonial Viaduct -->
+  <g fill="url(#ruinStoneGrad)">
+    <!-- Viaduct upper lintel broken at x=660 -->
+    <polygon points="0,255 665,255 642,276 655,296 0,296"/>
+    <!-- Viaduct support piers with arched cutouts -->
+    <path d="M0,296 L140,296 L140,620 L88,620 L88,372 Q88,332 48,332 L0,332 Z"/>
+    <path d="M180,296 L360,296 L360,620 L312,620 L312,374 Q312,334 270,334 Q228,334 228,374 L228,620 L180,620 Z"/>
+    <path d="M405,296 L585,296 L585,620 L536,620 L536,374 Q536,334 495,334 Q454,334 454,374 L454,620 L405,620 Z"/>
+    <!-- Shattered cantilevered arch stub -->
+    <path d="M610,296 L655,296 L632,338 L610,365 Z"/>
+  </g>
+
+  <!-- Central Sanctum Broken Great Archway (framed wide around center to keep fighter lane clean) -->
+  <g fill="url(#ruinStoneGrad)">
+    <!-- Left monumental arch buttress -->
+    <polygon points="780,640 818,225 872,188 912,188 892,248 865,640"/>
+    <!-- Broken upper arch rib (left side) -->
+    <path d="M872,188 Q1035,112 1195,126 L1178,164 Q1038,154 902,216 Z"/>
+
+    <!-- Right monumental arch buttress -->
+    <polygon points="1780,640 1742,225 1688,188 1648,188 1668,248 1695,640"/>
+    <!-- Broken upper arch rib (right side, jagged fracture gap at apex) -->
+    <path d="M1688,188 Q1525,112 1378,128 L1396,166 Q1522,154 1658,216 Z"/>
+
+    <!-- Secondary stepped sanctuary terraces below arch -->
+    <polygon points="735,640 755,495 935,495 950,640"/>
+    <polygon points="1610,640 1625,495 1805,495 1825,640"/>
+  </g>
+
+  <!-- Right Collapsed Sanctuary Colonnade -->
+  <g fill="url(#ruinStoneGrad)">
+    <polygon points="2560,248 1920,248 1945,270 1932,290 2560,290"/>
+    <path d="M1985,290 L2165,290 L2165,620 L2116,620 L2116,368 Q2116,328 2075,328 Q2034,328 2034,368 L2034,620 L1985,620 Z"/>
+    <path d="M2210,290 L2390,290 L2390,620 L2342,620 L2342,368 Q2342,328 2300,328 Q2258,328 2258,368 L2258,620 L2210,620 Z"/>
+    <path d="M2430,290 L2560,290 L2560,620 L2482,620 L2482,368 Q2482,328 2430,328 Z"/>
+  </g>
+
+  <!-- Architectural rim highlights and faint ceremonial rune lines -->
+  <g fill="none" stroke="url(#ruinRimGrad)" stroke-width="2">
+    <polyline points="0,255 665,255 642,276 655,296"/>
+    <path d="M872,188 Q1035,112 1195,126"/>
+    <path d="M1688,188 Q1525,112 1378,128"/>
+    <polyline points="2560,248 1920,248 1945,270 1932,290"/>
+  </g>
+
+  <!-- Subtle glowing vertical rune slits on main arch buttresses -->
+  <g fill="#42E9FF" opacity="0.24">
+    <rect x="854" y="265" width="3" height="95" rx="1.5"/>
+    <rect x="854" y="378" width="3" height="45" rx="1.5"/>
+    <rect x="1703" y="265" width="3" height="95" rx="1.5"/>
+    <rect x="1703" y="378" width="3" height="45" rx="1.5"/>
+  </g>
+</svg>
