@@ -86,6 +86,23 @@ const BONE_Z := {
 	"thigh_r": 5, "shin_r": 5, "foot_r": 5,
 }
 
+# Kael's hand-drawn part PNGs (Step 2 rig, docs/KAEL_RIG_SPEC.md §3). The
+# files live under assets/characters/kael/ and are uploaded via the GitHub
+# web UI — the connector cannot push binaries, so they may be absent on a
+# fresh checkout, and the factory is the fallback (see _kael_texture).
+const KAEL_TEXTURE_DIR := "res://assets/characters/kael/"
+# SilhouetteFactory part -> Kael PNG file. The Vesper Blade is not here:
+# weapons have no texture slot yet (scripts/weapons/weapon_data.gd is pure
+# data), so the blade PNG waits for a weapon visual in Package 3's area.
+const KAEL_PART_FILE := {
+	"hips": "kael_hips.png", "torso_lower": "kael_torso_lower.png",
+	"torso_upper": "kael_torso_upper.png", "neck": "kael_neck.png",
+	"head": "kael_head.png", "shoulder": "kael_shoulder.png",
+	"upper_arm": "kael_upper_arm.png", "forearm": "kael_forearm.png",
+	"hand": "kael_hand.png", "thigh": "kael_thigh.png",
+	"shin": "kael_shin.png", "foot": "kael_foot.png",
+}
+
 # Runtime state. current_health/current_stamina are the values Package 3
 # reads and spends; this package only regenerates stamina and resets them.
 var current_health: float
@@ -231,10 +248,23 @@ func get_animation_player() -> AnimationPlayer:
 	return _player
 
 
-# Gives every bone's Sprite2D its generated texture, scale and draw order.
-# Textures come from the factory (no committed PNGs in the prototype);
-# the sprite is centred on the bone segment and stretched slightly past
-# both joints so limbs never show gaps.
+# Loads Kael's PNG for a part, or null when the file is not present. Null
+# is not an error: it means "use the factory texture", which keeps the game
+# running on branches where the PNGs have not been uploaded yet.
+static func _kael_texture(part: StringName) -> Texture2D:
+	if not KAEL_PART_FILE.has(part):
+		return null
+	var path: String = KAEL_TEXTURE_DIR + String(KAEL_PART_FILE[part])
+	if not ResourceLoader.exists(path):
+		return null
+	return ResourceLoader.load(path) as Texture2D
+
+
+# Gives every bone's Sprite2D its texture, scale and draw order.
+# Kael uses the hand-drawn PNGs (Step 2 rig) when they are present; every
+# other fighter — and Kael before the PNGs land on the branch — uses the
+# generated factory texture. The sprite is centred on the bone segment and
+# stretched slightly past both joints so limbs never show gaps.
 func _assign_part_textures() -> void:
 	var bones: Array[Bone2D] = []
 	_collect_bones(_skeleton, bones)
@@ -246,9 +276,35 @@ func _assign_part_textures() -> void:
 		if sprite == null:
 			continue
 		var part: StringName = BONE_PART[bone_name]
-		sprite.texture = SilhouetteFactory.texture_for(part, character_id, accent_color)
 		var size: Vector2 = PART_SIZE[bone_name]
-		sprite.scale = Vector2(size.y / SilhouetteFactory.CANVAS_SIZE * JOINT_OVERLAP, size.x / SilhouetteFactory.CANVAS_SIZE)
+		# Kael's PNG wins when the file exists; otherwise the factory
+		# texture is the fallback, so the game still runs while the PNGs
+		# are being uploaded (they arrive via web UI, not the connector).
+		var tex: Texture2D = null
+		if character_id == "kael":
+			tex = _kael_texture(part)
+		if tex == null:
+			sprite.texture = SilhouetteFactory.texture_for(part, character_id, accent_color)
+			sprite.scale = Vector2(size.y / SilhouetteFactory.CANVAS_SIZE * JOINT_OVERLAP, size.x / SilhouetteFactory.CANVAS_SIZE)
+			sprite.rotation = 0.0
+		else:
+			# The PNG's own size is the scale divisor (the PNGs are 128 or
+			# 256 px canvases, not the factory's fixed 128), so the part
+			# lands on the bone at the same size as the factory texture.
+			sprite.texture = tex
+			var tw := float(tex.get_width())
+			var th := float(tex.get_height())
+			if bone_name == "head":
+				# The head PNG is a side profile: its face is texture +X and
+				# its height is texture +Y, but the head bone points up, so
+				# rotate the sprite 90 deg clockwise to lay the profile
+				# upright with the face forward. The length scale therefore
+				# applies to texture Y (the head's height), not texture X.
+				sprite.rotation = PI * 0.5
+				sprite.scale = Vector2(size.x / tw, size.y / th * JOINT_OVERLAP)
+			else:
+				sprite.rotation = 0.0
+				sprite.scale = Vector2(size.y / tw * JOINT_OVERLAP, size.x / th)
 		sprite.position = Vector2(size.y * 0.5, 0.0)
 		sprite.z_index = int(BONE_Z[bone_name])
 
