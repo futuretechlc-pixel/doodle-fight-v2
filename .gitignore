@@ -1,0 +1,27 @@
+# Godot 4 generated / local files
+.godot/
+*.import
+
+# Godot export presets can embed signing passwords — never commit them.
+export_presets.cfg
+
+# Build outputs
+*.apk
+*.aab
+
+# Signing material — must NEVER be committed.
+# (A release keystore in the old private repo is exactly why this new repo
+# starts clean. See README.md.)
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.key
+*.pem
+keystore/
+
+# Editor / OS noise
+*.tmp
+*~
+.DS_Store
+Thumbs.db

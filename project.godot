@@ -1,0 +1,30 @@
+; Engine configuration file.
+; VEILBREAK (doodle-fight-v2) — 2D weapon-based fighting game.
+; Godot 4.7.2 (target 4.7.x). Scaffold only: no gameplay scenes yet.
+; Landscape 1280x720 per GDD section 6.4.
+
+config_version=5
+
+[application]
+
+config/name="VEILBREAK"
+config/description="VEILBREAK — 2D weapon-based fighting game. Scaffold only — gameplay slices land per the GDD (docs/VEILBREAK-GDD.md)."
+run/low_processor_usage_mode=true
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=0
+
+[physics]
+
+; Frame data in COMBAT-CONTRACT.md is counted in frames at this tick rate.
+common/physics_ticks_per_second=60
+
+[rendering]
+
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="gl_compatibility"
