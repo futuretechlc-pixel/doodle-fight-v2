@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="720" viewBox="0 0 2560 720">
+  <defs>
+    <!-- Far ridge gradient blending into background blue haze -->
+    <linearGradient id="farMountainGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#25344D" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#101727" stop-opacity="0.98"/>
+    </linearGradient>
+
+    <!-- Secondary mountain and spire silhouette gradient -->
+    <linearGradient id="nearMountainGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#171C2B" stop-opacity="0.94"/>
+      <stop offset="100%" stop-color="#101727" stop-opacity="1"/>
+    </linearGradient>
+
+    <!-- Faint cyan energy beacon line for distant towers -->
+    <linearGradient id="spireBeacon" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#42E9FF" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#42E9FF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Far jagged mountain range -->
+  <path d="M0,560 L0,435 L155,365 L310,418 L485,320 L670,395 L860,305 L1035,380 L1210,335 L1375,385 L1560,295 L1750,392 L1930,322 L2125,405 L2320,348 L2560,425 L2560,560 Z" fill="url(#farMountainGrad)"/>
+
+  <!-- Distant Sanctum Watchtowers & Obelisks -->
+  <g fill="#171C2B" opacity="0.92">
+    <!-- Left distant tower cluster -->
+    <polygon points="462,330 476,225 485,192 494,225 508,330"/>
+    <rect x="472" y="242" width="26" height="6" fill="#25344D"/>
+    <rect x="483" y="210" width="4" height="32" fill="#42E9FF" opacity="0.38"/>
+
+    <polygon points="525,345 533,275 541,345"/>
+
+    <!-- Center-left high citadel spire -->
+    <polygon points="835,315 848,188 860,145 872,188 885,315"/>
+    <polygon points="852,188 860,122 868,188" fill="#25344D"/>
+    <line x1="860" y1="122" x2="860" y2="265" stroke="url(#spireBeacon)" stroke-width="2.5"/>
+
+    <!-- Center-right broken twin spires -->
+    <polygon points="1535,305 1548,195 1560,162 1572,195 1585,305"/>
+    <polygon points="1555,172 1560,136 1565,172" fill="#25344D"/>
+    <line x1="1560" y1="138" x2="1560" y2="255" stroke="url(#spireBeacon)" stroke-width="2"/>
+
+    <polygon points="1604,322 1612,248 1621,232 1628,255 1635,322"/>
+
+    <!-- Right perimeter tower -->
+    <polygon points="1912,332 1924,230 1931,204 1938,230 1950,332"/>
+    <rect x="1929" y="220" width="4" height="28" fill="#42E9FF" opacity="0.32"/>
+  </g>
+
+  <!-- Closer mountain ridges anchoring the horizon -->
+  <path d="M0,720 L0,490 L190,425 L385,478 L585,392 L780,462 L975,412 L1160,468 L1340,420 L1520,472 L1725,402 L1945,465 L2165,418 L2380,475 L2560,435 L2560,720 Z" fill="url(#nearMountainGrad)"/>
+
+  <!-- Subtle atmospheric mist band separating distant towers from mid architecture -->
+  <rect x="0" y="455" width="2560" height="90" fill="#25344D" opacity="0.16"/>
+</svg>
