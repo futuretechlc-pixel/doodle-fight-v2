@@ -1,0 +1,10 @@
+; Kael — balanced swordsman. Inherits the fighter base scene unchanged:
+; the base defaults already are Kael's (character_id "kael", cyan accent,
+; speed 260, jump -420, health 1000, stamina 100, regen 18/s).
+; Contract reference: docs/FIGHTER_CONTRACT.md §9.
+
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/fighters/fighter_base.tscn" id="1_base"]
+
+[node name="Kael" instance=ExtResource("1_base")]
