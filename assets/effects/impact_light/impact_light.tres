@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="HitEffectConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/effects/hit_effect_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+category = &"light"
+hit_stop_frames = 3
+shake_intensity = 2.0
+shake_duration = 0.08
+camera_zoom = 1.0
+slow_motion_scale = 1.0
+flash_duration = 0.04
+spark_min = 4
+spark_max = 8
+slow_motion_duration = 0.0
+screen_flash_alpha = 0.0
+spark_lifetime = 0.25
+spark_velocity = 90.0
+spark_scale = 0.5
+spark_gravity = 80.0
+spark_spread = 100.0
+sparks_use_accent_color = true
+shadow_amount = 3
+shadow_scale = 0.3
+smoke_amount = 0
+smoke_scale = 0.8
+ring_radius = 0.0
+ring_duration = 0.25
+slash_scale = 0.6
+burst_scale = 0.0
+contact_flash_scale = 0.8
+invert_target_flash = false
+sound_ids = Array[StringName]([&"sfx_impact_light", &"sfx_weapon_light"])
