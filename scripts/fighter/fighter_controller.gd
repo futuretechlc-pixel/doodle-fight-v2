@@ -86,22 +86,47 @@ const BONE_Z := {
 	"thigh_r": 5, "shin_r": 5, "foot_r": 5,
 }
 
-# Kael's hand-drawn part PNGs (Step 2 rig, docs/KAEL_RIG_SPEC.md §3). The
-# files live under assets/characters/kael/ and are uploaded via the GitHub
-# web UI — the connector cannot push binaries, so they may be absent on a
-# fresh checkout, and the factory is the fallback (see _kael_texture).
+# Kael's artist part PNGs (Step 2 rig, docs/KAEL_RIG_SPEC.md §3). The files
+# live under assets/characters/kael/ and are uploaded via the GitHub web UI
+# — the connector cannot push binaries, so they may be absent on a fresh
+# checkout, and the factory is the fallback (see _kael_texture_file).
 const KAEL_TEXTURE_DIR := "res://assets/characters/kael/"
-# SilhouetteFactory part -> Kael PNG file. The Vesper Blade is not here:
+# Bone -> artist PNG file. The artist's parts (2026-12-01, 16 transparent
+# PNGs, one scale for all): limbs (upper_arm, forearm, thigh, shin) are
+# long-axis X with the joint at the LEFT-MIDDLE edge; boot/fist/head/torso/
+# pelvis are upright as drawn. _front goes to the _r (front) bones, _back
+# (darkened 28%) to the _l (rear) bones. The torso is ONE image
+# (kael_torso_front.png) split at the waist into an upper and a lower half
+# (see assets/characters/kael/SPRITES.md). The Vesper Blade is not here:
 # weapons have no texture slot yet (scripts/weapons/weapon_data.gd is pure
 # data), so the blade PNG waits for a weapon visual in Package 3's area.
-const KAEL_PART_FILE := {
-	"hips": "kael_hips.png", "torso_lower": "kael_torso_lower.png",
-	"torso_upper": "kael_torso_upper.png", "neck": "kael_neck.png",
-	"head": "kael_head.png", "shoulder": "kael_shoulder.png",
-	"upper_arm": "kael_upper_arm.png", "forearm": "kael_forearm.png",
-	"hand": "kael_hand.png", "thigh": "kael_thigh.png",
-	"shin": "kael_shin.png", "foot": "kael_foot.png",
+# "primary" is the texture dimension that maps to the bone length: "w" for
+# long-axis-X limbs, "h" for upright parts rotated 90 deg onto the bone.
+# "rot" is the sprite rotation: upright parts are rotated onto the bone
+# (their height becomes the bone length); limbs need none.
+const KAEL_BONE := {
+	"pelvis": {"file": "kael_pelvis_front.png", "primary": "h", "rot": PI * 0.5},
+	"spine_lower": {"file": "kael_torso_lower.png", "primary": "h", "rot": PI * 0.5},
+	"spine_upper": {"file": "kael_torso_upper.png", "primary": "h", "rot": PI * 0.5},
+	"head": {"file": "kael_head_front.png", "primary": "h", "rot": PI * 0.5},
+	"upper_arm_r": {"file": "kael_upper_arm_front.png", "primary": "w", "rot": 0.0},
+	"upper_arm_l": {"file": "kael_upper_arm_back.png", "primary": "w", "rot": 0.0},
+	"forearm_r": {"file": "kael_forearm_front.png", "primary": "w", "rot": 0.0},
+	"forearm_l": {"file": "kael_forearm_back.png", "primary": "w", "rot": 0.0},
+	"hand_r": {"file": "kael_fist_front.png", "primary": "w", "rot": 0.0},
+	"hand_l": {"file": "kael_fist_back.png", "primary": "w", "rot": 0.0},
+	"thigh_r": {"file": "kael_thigh_front.png", "primary": "w", "rot": 0.0},
+	"thigh_l": {"file": "kael_thigh_back.png", "primary": "w", "rot": 0.0},
+	"shin_r": {"file": "kael_shin_front.png", "primary": "w", "rot": 0.0},
+	"shin_l": {"file": "kael_shin_back.png", "primary": "w", "rot": 0.0},
+	"foot_r": {"file": "kael_boot_front.png", "primary": "w", "rot": 0.0},
+	"foot_l": {"file": "kael_boot_back.png", "primary": "w", "rot": 0.0},
 }
+# Bones with no artist art (hidden for Kael when the artist PNGs are
+# present). The head carries the scarf and the upper arm carries the
+# shoulder cap, so there is no separate neck or shoulder art. The factory
+# covers these bones when the PNGs are absent (fresh checkout).
+const KAEL_HIDDEN_BONES := ["neck", "shoulder_l", "shoulder_r"]
 
 # Runtime state. current_health/current_stamina are the values Package 3
 # reads and spends; this package only regenerates stamina and resets them.
@@ -273,26 +298,33 @@ func get_animation_player() -> AnimationPlayer:
 	return _player
 
 
-# Loads Kael's PNG for a part, or null when the file is not present. Null
-# is not an error: it means "use the factory texture", which keeps the game
-# running on branches where the PNGs have not been uploaded yet.
-static func _kael_texture(part: StringName) -> Texture2D:
-	if not KAEL_PART_FILE.has(part):
-		return null
-	var path: String = KAEL_TEXTURE_DIR + String(KAEL_PART_FILE[part])
+# Loads a Kael PNG by file name, or null when the file is not present.
+# Null is not an error: it means "use the factory texture", which keeps
+# the game running on branches where the PNGs have not been uploaded yet.
+static func _kael_texture_file(file_name: String) -> Texture2D:
+	var path: String = KAEL_TEXTURE_DIR + file_name
 	if not ResourceLoader.exists(path):
 		return null
 	return ResourceLoader.load(path) as Texture2D
 
 
 # Gives every bone's Sprite2D its texture, scale and draw order.
-# Kael uses the hand-drawn PNGs (Step 2 rig) when they are present; every
+# Kael uses the artist's PNGs (Step 2 rig) when they are present; every
 # other fighter — and Kael before the PNGs land on the branch — uses the
 # generated factory texture. The sprite is centred on the bone segment and
 # stretched slightly past both joints so limbs never show gaps.
 func _assign_part_textures() -> void:
 	var bones: Array[Bone2D] = []
 	_collect_bones(_skeleton, bones)
+	# The head file is the canary: if it is present, the whole artist set
+	# is present and Kael uses it (neck and shoulders hidden, since the
+	# head carries the scarf and the upper arm carries the shoulder cap).
+	# If it is absent, Kael falls back to the factory for every bone,
+	# neck and shoulders included, so the game still runs while the PNGs
+	# are being uploaded (they arrive via web UI, not the connector).
+	var kael_art := false
+	if character_id == "kael":
+		kael_art = _kael_texture_file(String(KAEL_BONE["head"]["file"])) != null
 	for bone in bones:
 		var bone_name := bone.name
 		if not BONE_PART.has(bone_name):
@@ -300,36 +332,41 @@ func _assign_part_textures() -> void:
 		var sprite := _find_sprite(bone)
 		if sprite == null:
 			continue
+		# No separate neck or shoulder art: hide those sprites for Kael
+		# (the head's scarf and the upper arm's shoulder cap cover them).
+		# Give them the factory texture anyway (and hide them) so the
+		# "sprite has texture" validator check still passes; an invisible
+		# sprite never renders, so the factory texture is never seen.
+		if kael_art and bone_name in KAEL_HIDDEN_BONES:
+			var part_hidden: StringName = BONE_PART[bone_name]
+			sprite.texture = SilhouetteFactory.texture_for(part_hidden, character_id, accent_color)
+			sprite.visible = false
+			continue
 		var part: StringName = BONE_PART[bone_name]
 		var size: Vector2 = PART_SIZE[bone_name]
 		# Kael's PNG wins when the file exists; otherwise the factory
 		# texture is the fallback, so the game still runs while the PNGs
 		# are being uploaded (they arrive via web UI, not the connector).
 		var tex: Texture2D = null
-		if character_id == "kael":
-			tex = _kael_texture(part)
+		if kael_art and KAEL_BONE.has(bone_name):
+			tex = _kael_texture_file(String(KAEL_BONE[bone_name]["file"]))
 		if tex == null:
 			sprite.texture = SilhouetteFactory.texture_for(part, character_id, accent_color)
 			sprite.scale = Vector2(size.y / SilhouetteFactory.CANVAS_SIZE * JOINT_OVERLAP, size.x / SilhouetteFactory.CANVAS_SIZE)
 			sprite.rotation = 0.0
 		else:
-			# The PNG's own size is the scale divisor (the PNGs are 128 or
-			# 256 px canvases, not the factory's fixed 128), so the part
-			# lands on the bone at the same size as the factory texture.
+			# The artist's parts are drawn at one consistent scale, so a
+			# UNIFORM scale preserves the anatomy (no squash or stretch):
+			# the primary dimension (texture width for long-axis-X limbs,
+			# texture height for upright parts rotated onto the bone) maps
+			# to the bone length, stretched slightly past both joints.
 			sprite.texture = tex
-			var tw := float(tex.get_width())
-			var th := float(tex.get_height())
-			if bone_name == "head":
-				# The head PNG is a side profile: its face is texture +X and
-				# its height is texture +Y, but the head bone points up, so
-				# rotate the sprite 90 deg clockwise to lay the profile
-				# upright with the face forward. The length scale therefore
-				# applies to texture Y (the head's height), not texture X.
-				sprite.rotation = PI * 0.5
-				sprite.scale = Vector2(size.x / tw, size.y / th * JOINT_OVERLAP)
-			else:
-				sprite.rotation = 0.0
-				sprite.scale = Vector2(size.y / tw * JOINT_OVERLAP, size.x / th)
+			var cfg: Dictionary = KAEL_BONE[bone_name]
+			var primary: String = String(cfg["primary"])
+			var div: float = float(tex.get_width()) if primary == "w" else float(tex.get_height())
+			var s: float = size.y / div * JOINT_OVERLAP
+			sprite.scale = Vector2(s, s)
+			sprite.rotation = float(cfg["rot"])
 		sprite.position = Vector2(size.y * 0.5, 0.0)
 		sprite.z_index = int(BONE_Z[bone_name])
 
