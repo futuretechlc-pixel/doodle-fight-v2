@@ -51,7 +51,8 @@ void fragment() {
 	float active_rim = clamp(edge_factor * rim_strength * rim_color.a, 0.0, 2.0);
 
 	// Modulate silhouette darkness slightly by shadow_opacity if needed while keeping base art readable.
-	vec3 rgb = mix(tex_col.rgb, tex_col.rgb * mix(1.0, silhouette_color.rgb, 0.25), clamp(shadow_opacity * 0.25, 0.0, 0.25));
+	// Inner mix blends white toward the dark silhouette colour; it must be vec3-to-vec3 (mix(float, vec3) is invalid).
+	vec3 rgb = mix(tex_col.rgb, tex_col.rgb * mix(vec3(1.0), silhouette_color.rgb, 0.25), clamp(shadow_opacity * 0.25, 0.0, 0.25));
 	rgb += rim_color.rgb * active_rim * (1.0 + energy_intensity * 0.25);
 
 	// Blend optional impact flash cleanly on top.
