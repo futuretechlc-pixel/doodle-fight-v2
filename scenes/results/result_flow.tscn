@@ -1,0 +1,16 @@
+; Result flow wiring node — connects a DuelManager to Package 6's
+; ResultScreen without duplicating any UI. The integrator instances
+; this node in the game root next to the DuelManager and the ResultScreen
+; and sets the two exported paths:
+;   duel_manager_path  -> the DuelManager node (e.g. DuelMode)
+;   result_screen_path -> the ResultScreen node (res://scenes/ui/result_screen.tscn)
+; Both paths are empty here because this scene does not own either node.
+; Until they are set the node warns and does nothing, so a missing link
+; can never crash a match. See docs/AI_BEHAVIOR.md §6 for the wiring.
+
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/game_flow/result_flow.gd" id="1_rf"]
+
+[node name="ResultFlow" type="Node"]
+script = ExtResource("1_rf")
