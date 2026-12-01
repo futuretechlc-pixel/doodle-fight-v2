@@ -1,0 +1,40 @@
+; VEILBREAK practice mode scene — training against the Veil Guard.
+; The PracticeManager owns the enemy AI (created in setup) and is wired
+; to the two fighters by their FighterController paths and to the
+; Package 4 effects scene by path. Enemy tuning comes from
+; EnemyAIConfig's @export defaults (EnemyAIConfig.new()): no .tres
+; preset exists, per the 2026-12-01 15:45 EET standing rule
+; (resources/ai/ is not an approved Package 5 path); a preset can be
+; added later once it is.
+; combat_adapter_path and hud_path are empty on purpose: the combat
+; adapter is Package 3's manager (not published yet) and the HUD is
+; Package 6's CombatHud — the integrator sets both paths. Until then
+; practice still runs (regeneration, reset and the AI work), but hits
+; are only resolved once an adapter is connected.
+; No arena floor is in this scene: Package 2's Broken Sanctum provides
+; it, and the spawn y (500) must sit on its floor line.
+; Contract reference: docs/FIGHTER_CONTRACT.md §7 (fighter paths),
+; COMBAT-CONTRACT.md §4 (folder structure).
+
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/game_flow/practice_manager.gd" id="1_pm"]
+[ext_resource type="PackedScene" path="res://scenes/fighters/kael.tscn" id="2_kael"]
+[ext_resource type="PackedScene" path="res://scenes/fighters/veil_guard.tscn" id="3_vg"]
+[ext_resource type="PackedScene" path="res://scenes/effects/combat_effects.tscn" id="4_fx"]
+
+[node name="PracticeMode" type="Node2D"]
+script = ExtResource("1_pm")
+player_fighter_path = NodePath("PlayerFighter/FighterController")
+enemy_fighter_path = NodePath("EnemyFighter/FighterController")
+effects_manager_path = NodePath("CombatEffects")
+player_spawn = Vector2(390, 500)
+enemy_spawn = Vector2(890, 500)
+
+[node name="PlayerFighter" parent="." instance=ExtResource("2_kael")]
+position = Vector2(390, 500)
+
+[node name="EnemyFighter" parent="." instance=ExtResource("3_vg")]
+position = Vector2(890, 500)
+
+[node name="CombatEffects" parent="." instance=ExtResource("4_fx")]
