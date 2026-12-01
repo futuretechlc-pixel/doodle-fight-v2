@@ -51,7 +51,11 @@ void fragment() {
 	float active_rim = clamp(edge_factor * rim_strength * rim_color.a, 0.0, 2.0);
 
 	// Modulate silhouette darkness slightly by shadow_opacity if needed while keeping base art readable.
-	vec3 rgb = mix(tex_col.rgb, tex_col.rgb * mix(1.0, silhouette_color.rgb, 0.25), clamp(shadow_opacity * 0.25, 0.0, 0.25));
+	// The inner mix blends two vec3 colours, so the scalar 1.0 is promoted
+	// to vec3(1.0); mix(float, vec3, float) is not a valid overload and
+	// failed shader compilation ("Invalid arguments for the built-in
+	// function: mix(float,vec3,float)").
+	vec3 rgb = mix(tex_col.rgb, tex_col.rgb * mix(vec3(1.0), silhouette_color.rgb, 0.25), clamp(shadow_opacity * 0.25, 0.0, 0.25));
 	rgb += rim_color.rgb * active_rim * (1.0 + energy_intensity * 0.25);
 
 	// Blend optional impact flash cleanly on top.
