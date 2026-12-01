@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- VEILBREAK launcher icon: the wordmark's cyan V chevron and amber slash on a dark rounded square. -->
+  <rect width="512" height="512" rx="96" fill="#0D1424"/>
+  <circle cx="256" cy="256" r="190" fill="#42E9FF" opacity="0.08"/>
+  <g transform="translate(80,130) scale(1.6)">
+    <path d="M18 20 L88 20 L128 80 L168 20 L238 20 L128 142 Z" fill="#42E9FF"/>
+    <path d="M202 20 L238 20 L162 140 L126 140 Z" fill="#FFB547" opacity=".9"/>
+  </g>
+</svg>
