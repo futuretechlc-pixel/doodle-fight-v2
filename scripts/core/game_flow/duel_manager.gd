@@ -55,6 +55,13 @@ const ROUND_BREAK := 1.0
 # .tres preset exists, per the 2026-12-01 15:45 EET standing rule:
 # resources/ai/ is not an approved Package 5 path.)
 @export var ai_config: EnemyAIConfig = null
+# Weapon each fighter holds (StringNames from the contract §1 weapon
+# table). The game root sets these from the menu's start_requested args;
+# the Vesper Blade is the default for both (the menu's default pick and
+# the AI's default in AI_BEHAVIOR.md), so a duel built without a menu
+# still fights with the standard weapon.
+@export var player_weapon_id: StringName = &"vesper_blade"
+@export var enemy_weapon_id: StringName = &"vesper_blade"
 
 # Match state, exposed for tests and the UI layer.
 var phase: int = Phase.IDLE
@@ -147,7 +154,10 @@ func setup(player_fighter, enemy_fighter, combat_adapter = null, config: EnemyAI
 # integrator when the adapter appears after the duel was built. Passing
 # null is a no-op (it never disconnects a working adapter), and the
 # adapter is forwarded to the enemy AI so its hit reactions and defeat
-# handling follow the same adapter.
+# handling follow the same adapter. Connecting an adapter also registers
+# both fighters with it and equips their weapons (see
+# _register_fighters_with_combat): without that step no production code
+# ever called register_fighter and the duel could not fight.
 func set_combat_adapter(combat_adapter) -> void:
 	if combat_adapter == null:
 		return
@@ -158,6 +168,27 @@ func set_combat_adapter(combat_adapter) -> void:
 	_combat_adapter.attack_connected.connect(_on_attack_connected)
 	if _ai != null:
 		_ai.set_combat_adapter(combat_adapter)
+	_register_fighters_with_combat()
+
+
+# Registers both fighters with the combat adapter and equips their
+# weapons. This is the glue the shipped duel was missing: no production
+# code called register_fighter, so the stamina manager defaulted an
+# unregistered fighter to 0.0 stamina and no attack ever started (the
+# integrator measured 0 attacks in 600 frames). Duck-typed (has_method)
+# so the mock adapter in Package 5's tests — which has register_fighter
+# but no equip_weapon — keeps working, and re-registration is safe:
+# both the real manager and the mock ignore duplicate register_fighter
+# calls, and equipping the same weapon twice is a plain reassignment.
+func _register_fighters_with_combat() -> void:
+	if _combat_adapter == null or _player == null or _enemy == null:
+		return
+	if _combat_adapter.has_method("register_fighter"):
+		_combat_adapter.register_fighter(_player)
+		_combat_adapter.register_fighter(_enemy)
+	if _combat_adapter.has_method("equip_weapon"):
+		_combat_adapter.equip_weapon(_player, player_weapon_id)
+		_combat_adapter.equip_weapon(_enemy, enemy_weapon_id)
 
 
 # The enemy AI controller, for tests and for the integrator.
