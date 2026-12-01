@@ -29,10 +29,11 @@ const EVENT_METHODS := [
 static func build(player: AnimationPlayer) -> void:
 	var library := _get_library(player)
 	var bone_paths := _bone_paths(player)
+	var bone_rests := _bone_rests(player)
 	for anim_name in FighterAnimationData.CLIPS.keys():
 		if library.has_animation(anim_name):
 			library.remove_animation(anim_name)
-		var anim := _build_clip(anim_name, bone_paths)
+		var anim := _build_clip(anim_name, bone_paths, bone_rests)
 		library.add_animation(anim_name, anim)
 
 
@@ -49,7 +50,9 @@ static func _get_library(player: AnimationPlayer) -> AnimationLibrary:
 
 # Builds one Animation resource: rotation/position value tracks from the
 # pose keys, plus the method-call event track for attack clips.
-static func _build_clip(anim_name: StringName, bone_paths: Dictionary) -> Animation:
+# bone_rests maps each bone name to its rest Transform2D, so the track keys
+# can be baked as rest + delta (see _add_bone_track).
+static func _build_clip(anim_name: StringName, bone_paths: Dictionary, bone_rests: Dictionary) -> Animation:
 	var anim := Animation.new()
 	var duration: float = FighterAnimationData.get_duration(anim_name)
 	anim.length = duration
@@ -71,17 +74,29 @@ static func _build_clip(anim_name: StringName, bone_paths: Dictionary) -> Animat
 		if not bone_paths.has(bone_name):
 			push_warning("FighterAnimationBuilder: bone '%s' in clip '%s' has no scene path" % [bone_name, anim_name])
 			continue
-		_add_bone_track(anim, bone_name, bone_paths[bone_name], keys, duration)
+		# A bone missing from the rest map has no scene rest, so its keys
+		# fall back to the raw deltas (identity rest); that only happens
+		# for a bone the scene forgot, never for the 20 contract bones.
+		var rest: Transform2D = bone_rests.get(bone_name, Transform2D.IDENTITY)
+		_add_bone_track(anim, bone_name, bone_paths[bone_name], keys, duration, rest)
 	if FighterAnimationData.is_attack(anim_name):
 		_add_event_track(anim, anim_name, duration)
 	return anim
 
 
 # Writes one rotation track (and a position track when the clip moves the
-# bone) for a bone. The first key is the rest pose (0.0) at t=0 when the
-# clip's first pose key is later, and the last pose is held to the clip
-# end, so no bone ever jumps at a clip boundary.
-static func _add_bone_track(anim: Animation, bone_name: String, bone_path: String, keys: Array, duration: float) -> void:
+# bone) for a bone. Track keys are ABSOLUTE poses: the data stores rotation
+# deltas and position offsets applied ON TOP of the rest, so each key is
+# rest + delta. Writing the raw deltas would collapse every bone to the
+# fighter origin (the scene stores only `rest`, no Node2D transform, and
+# the player sets properties absolutely, not additively). The first key is
+# the rest pose at t=0 when the clip's first pose key is later, and the
+# last pose is held to the clip end, so no bone ever jumps at a boundary.
+static func _add_bone_track(anim: Animation, bone_name: String, bone_path: String, keys: Array, duration: float, rest: Transform2D) -> void:
+	# The rest's rotation and origin are the bone's pose at rest; deltas
+	# and offsets are added on top of them, never written raw.
+	var rest_rot: float = rest.get_rotation()
+	var rest_pos: Vector2 = rest.origin
 	var rot_track := anim.add_track(Animation.TYPE_VALUE)
 	anim.track_set_path(rot_track, NodePath(bone_path + ":rotation"))
 	anim.track_set_interpolation_type(rot_track, Animation.INTERPOLATION_LINEAR)
@@ -98,21 +113,21 @@ static func _add_bone_track(anim: Animation, bone_name: String, bone_path: Strin
 	# Rest pose at t=0 when the first pose key starts later.
 	var first_t: float = float(keys[0]["t"])
 	if first_t > 0.0:
-		anim.track_insert_key(rot_track, 0.0, 0.0)
+		anim.track_insert_key(rot_track, 0.0, rest_rot)
 		if has_pos:
-			anim.track_insert_key(pos_track, 0.0, Vector2.ZERO)
-	var last_rot := 0.0
-	var last_pos := Vector2.ZERO
+			anim.track_insert_key(pos_track, 0.0, rest_pos)
+	var last_rot := rest_rot
+	var last_pos := rest_pos
 	for key in keys:
 		var t: float = float(key["t"])
 		var rot: Dictionary = key.get("rot", {})
 		if rot.has(bone_name):
-			last_rot = float(rot[bone_name])
+			last_rot = rest_rot + float(rot[bone_name])
 		anim.track_insert_key(rot_track, t, last_rot)
 		if has_pos:
 			var pos: Dictionary = key.get("pos", {})
 			if pos.has(bone_name):
-				last_pos = pos[bone_name] as Vector2
+				last_pos = rest_pos + (pos[bone_name] as Vector2)
 			anim.track_insert_key(pos_track, t, last_pos)
 	# Hold the last pose to the clip end so the clip never snaps back early.
 	if float(keys[keys.size() - 1]["t"]) < duration:
@@ -177,3 +192,25 @@ static func _walk_bones(node: Node, base_path: String, paths: Dictionary) -> voi
 			_walk_bones(child, child_path, paths)
 		else:
 			_walk_bones(child, base_path, paths)
+
+
+# Maps every bone name to its rest Transform2D (the bone's pose relative to
+# its parent, from the scene file). The animation data stores rotation
+# deltas and position offsets applied ON TOP of the rest, so the builder
+# needs the rest to bake absolute track keys.
+static func _bone_rests(player: AnimationPlayer) -> Dictionary:
+	var rests := {}
+	var skeleton: Skeleton2D = player.get_node_or_null("../SkeletonContainer/Skeleton2D")
+	if skeleton == null:
+		push_warning("FighterAnimationBuilder: Skeleton2D not found next to AnimationPlayer")
+		return rests
+	_walk_bone_rests(skeleton, rests)
+	return rests
+
+
+# Recursive bone walk: records each Bone2D's rest transform by name.
+static func _walk_bone_rests(node: Node, rests: Dictionary) -> void:
+	for child in node.get_children():
+		if child is Bone2D:
+			rests[child.name] = (child as Bone2D).rest
+		_walk_bone_rests(child, rests)
