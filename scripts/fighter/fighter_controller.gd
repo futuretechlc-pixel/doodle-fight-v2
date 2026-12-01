@@ -131,11 +131,36 @@ func _ready() -> void:
 	_player = get_parent().get_node("AnimationPlayer") as AnimationPlayer
 	_state_machine = get_parent().get_node("FighterStateMachine") as FighterStateMachine
 	_assign_part_textures()
+	_apply_rest_pose()
 	FighterAnimationBuilder.build(_player)
 	_state_machine.setup(self, _player)
 	_player.animation_finished.connect(_on_animation_finished)
 	reset_stats()
 	face_direction(facing_direction)
+
+
+# Poses every Bone2D at its rest transform. The scene file stores only the
+# `rest` on each bone (no Node2D transform), so without this every bone
+# sits at the fighter origin and all part sprites pile up there; the rest
+# positions are what spread the skeleton into the fighter's shape.
+# Runs before the animation clips are built, so bones the clips never
+# move stay at rest and the clips' rest+delta keys land on a posed skeleton.
+func _apply_rest_pose() -> void:
+	if _skeleton == null:
+		return
+	_apply_rest_pose_recursive(_skeleton)
+
+
+# Recursive bone walk: copies each Bone2D's rest into its live transform
+# (the Node2D transform is the pose the sprites render from), then
+# descends so the whole chain is posed, not just the top bones.
+func _apply_rest_pose_recursive(node: Node) -> void:
+	for child in node.get_children():
+		if child is Bone2D:
+			# The rest is the bone's pose relative to its parent bone, and
+			# the live transform is the same space, so a plain copy poses it.
+			(child as Bone2D).transform = (child as Bone2D).rest
+		_apply_rest_pose_recursive(child)
 
 
 # Gravity, horizontal movement, jumping and stamina regen. Animation choice

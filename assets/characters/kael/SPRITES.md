@@ -1,27 +1,33 @@
 # Kael sprites (Step 2) — `assets/characters/kael/`
 
 13 transparent PNGs, generated 2026-12-01, verified: transparent corners,
-each under 100 KB, total ~173 KB. Style: dark silhouette `#090B13` with inner
+each under 100 KB, total ~213 KB. Style: dark silhouette `#090B13` with inner
 shadow `#171C2B`, thin cyan `#42E9FF` rim-light on the light-facing side.
 Replaces the `silhouette_factory.gd` runtime textures for Kael only.
 
+Each PNG is tightly cropped to its opaque content (no transparent margins).
+That matters: the controller scales by the canvas size (`tw`/`th`), so a
+canvas with margins would render the part thinner than the contract width.
+A tight canvas makes every part render at its contract width (thigh 26 px,
+shin 22 px, torso 48 px, and so on — verified by measurement).
+
 ## Files
 
-| File | Canvas | Bone / use |
+| File | Canvas (tight) | Bone / use |
 |---|---|---|
-| `kael_head.png` | 128×128 | `head` — side profile facing right |
-| `kael_neck.png` | 128×128 | `neck` — neck + cyan scarf band |
-| `kael_torso_upper.png` | 256×256 | `spine_upper` — broad chest capsule |
-| `kael_torso_lower.png` | 256×256 | `spine_lower` — broad abdomen capsule |
-| `kael_hips.png` | 256×256 | `pelvis` — hip block |
-| `kael_shoulder.png` | 128×128 | `shoulder_l` / `shoulder_r` — cap |
-| `kael_upper_arm.png` | 256×256 | `upper_arm_l` / `upper_arm_r` |
-| `kael_forearm.png` | 256×256 | `forearm_l` / `forearm_r` |
-| `kael_hand.png` | 128×128 | `hand_l` / `hand_r` — closed fist |
-| `kael_thigh.png` | 256×256 | `thigh_l` / `thigh_r` |
-| `kael_shin.png` | 256×256 | `shin_l` / `shin_r` |
-| `kael_foot.png` | 128×128 | `foot_l` / `foot_r` — profile, toes right |
-| `kael_vesper_blade.png` | 256×512 | `WeaponSocket_R` — Vesper Blade |
+| `kael_head.png` | 100×128 | `head` — side profile facing right |
+| `kael_neck.png` | 128×26 | `neck` — neck + cyan scarf band |
+| `kael_torso_upper.png` | 256×168 | `spine_upper` — broad chest capsule |
+| `kael_torso_lower.png` | 252×256 | `spine_lower` — broad abdomen capsule |
+| `kael_hips.png` | 256×173 | `pelvis` — hip block |
+| `kael_shoulder.png` | 128×71 | `shoulder_l` / `shoulder_r` — cap |
+| `kael_upper_arm.png` | 256×91 | `upper_arm_l` / `upper_arm_r` |
+| `kael_forearm.png` | 256×67 | `forearm_l` / `forearm_r` |
+| `kael_hand.png` | 127×67 | `hand_l` / `hand_r` — closed fist |
+| `kael_thigh.png` | 256×86 | `thigh_l` / `thigh_r` |
+| `kael_shin.png` | 256×68 | `shin_l` / `shin_r` |
+| `kael_foot.png` | 126×41 | `foot_l` / `foot_r` — profile, toes right |
+| `kael_vesper_blade.png` | 104×511 | `WeaponSocket_R` — Vesper Blade |
 
 ## Joint convention (how each sprite is drawn)
 
