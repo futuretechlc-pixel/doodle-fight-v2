@@ -1,0 +1,206 @@
+[gd_scene load_steps=20 format=3]
+
+[ext_resource type="Script" path="res://scenes/arenas/broken_sanctum.gd" id="1_arena_script"]
+[ext_resource type="Script" path="res://scenes/arenas/components/sanctum_parallax.gd" id="2_parallax_script"]
+[ext_resource type="Script" path="res://scenes/arenas/components/sanctum_atmosphere.gd" id="3_atmosphere_script"]
+[ext_resource type="PackedScene" path="res://scenes/arenas/components/sanctum_floor.tscn" id="4_floor_scene"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/sanctum_sky.svg" id="5_sky_tex"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/distant_mountains_towers.svg" id="6_mountains_tex"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/ruined_architecture.svg" id="7_ruins_tex"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/midground_pillars.svg" id="8_pillars_tex"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/foreground_fragments.svg" id="9_fg_tex"]
+[ext_resource type="Texture2D" path="res://assets/arena/floating_fragments.svg" id="10_floating_tex"]
+[ext_resource type="Shader" path="res://shaders/energy_distortion.gdshader" id="11_energy_shader"]
+[ext_resource type="Shader" path="res://shaders/rim_light.gdshader" id="12_rim_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_floating_energy"]
+shader = ExtResource("11_energy_shader")
+shader_parameter/energy_intensity = 0.55
+shader_parameter/rim_color = Color(0.259, 0.914, 1, 1)
+shader_parameter/rim_strength = 0.3
+shader_parameter/rim_width = 1.5
+shader_parameter/silhouette_color = Color(0.035, 0.043, 0.075, 1)
+shader_parameter/shadow_opacity = 1.0
+shader_parameter/damage_flash = 0.0
+shader_parameter/flash_color = Color(0.957, 0.969, 1, 1)
+shader_parameter/flash_strength = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fg_rim"]
+shader = ExtResource("12_rim_shader")
+shader_parameter/rim_color = Color(0.145, 0.204, 0.302, 1)
+shader_parameter/rim_strength = 0.35
+shader_parameter/rim_width = 1.5
+shader_parameter/silhouette_color = Color(0.035, 0.043, 0.075, 1)
+shader_parameter/shadow_opacity = 1.0
+shader_parameter/damage_flash = 0.0
+shader_parameter/flash_color = Color(0.957, 0.969, 1, 1)
+shader_parameter/flash_strength = 0.0
+shader_parameter/energy_intensity = 0.0
+
+[sub_resource type="Gradient" id="Gradient_light_falloff"]
+offsets = PackedFloat32Array(0, 0.65, 1)
+colors = PackedColorArray(1, 1, 1, 1, 0.28, 0.28, 0.28, 0.5, 0, 0, 0, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_point_light"]
+gradient = SubResource("Gradient_light_falloff")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="Curve" id="Curve_dust_alpha"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.2, 0.75), 0.0, 0.0, 0, 0, Vector2(0.85, 0.55), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 4
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_stage_wall"]
+size = Vector2(64, 720)
+
+[node name="BrokenSanctum" type="Node2D"]
+script = ExtResource("1_arena_script")
+
+[node name="SanctumParallax" type="Node2D" parent="."]
+script = ExtResource("2_parallax_script")
+layer_paths = Array[NodePath]([NodePath("Layer0_Sky"), NodePath("Layer1_MountainsTowers"), NodePath("Layer2_RuinedArchitecture"), NodePath("Layer3_MidgroundPillars"), NodePath("Layer4_ForegroundFragments"), NodePath("Layer5_CombatFloor")])
+scroll_factors = Array[float]([0.05, 0.15, 0.3, 0.55, 0.85, 1.0])
+
+[node name="Layer0_Sky" type="Parallax2D" parent="SanctumParallax"]
+scroll_scale = Vector2(0.05, 0.0175)
+
+[node name="SkySprite" type="Sprite2D" parent="SanctumParallax/Layer0_Sky"]
+position = Vector2(640, 360)
+texture = ExtResource("5_sky_tex")
+
+[node name="Layer1_MountainsTowers" type="Parallax2D" parent="SanctumParallax"]
+scroll_scale = Vector2(0.15, 0.0525)
+
+[node name="MountainsTowersSprite" type="Sprite2D" parent="SanctumParallax/Layer1_MountainsTowers"]
+position = Vector2(640, 360)
+texture = ExtResource("6_mountains_tex")
+
+[node name="Layer2_RuinedArchitecture" type="Parallax2D" parent="SanctumParallax"]
+scroll_scale = Vector2(0.3, 0.105)
+
+[node name="RuinedArchitectureSprite" type="Sprite2D" parent="SanctumParallax/Layer2_RuinedArchitecture"]
+position = Vector2(640, 360)
+texture = ExtResource("7_ruins_tex")
+
+[node name="Layer3_MidgroundPillars" type="Parallax2D" parent="SanctumParallax"]
+scroll_scale = Vector2(0.55, 0.1925)
+
+[node name="MidgroundPillarsSprite" type="Sprite2D" parent="SanctumParallax/Layer3_MidgroundPillars"]
+position = Vector2(640, 360)
+texture = ExtResource("8_pillars_tex")
+
+[node name="FloatingFragmentsSprite" type="Sprite2D" parent="SanctumParallax/Layer3_MidgroundPillars"]
+material = SubResource("ShaderMaterial_floating_energy")
+position = Vector2(640, 360)
+texture = ExtResource("10_floating_tex")
+
+[node name="Layer4_ForegroundFragments" type="Parallax2D" parent="SanctumParallax"]
+scroll_scale = Vector2(0.85, 0.2975)
+
+[node name="ForegroundFragmentsSprite" type="Sprite2D" parent="SanctumParallax/Layer4_ForegroundFragments"]
+material = SubResource("ShaderMaterial_fg_rim")
+position = Vector2(640, 360)
+texture = ExtResource("9_fg_tex")
+
+[node name="Layer5_CombatFloor" type="Parallax2D" parent="SanctumParallax"]
+scroll_scale = Vector2(1, 0.35)
+
+[node name="SanctumFloor" parent="SanctumParallax/Layer5_CombatFloor" instance=ExtResource("4_floor_scene")]
+position = Vector2(640, 560)
+
+[node name="StageBoundaries" type="StaticBody2D" parent="."]
+position = Vector2(640, 360)
+collision_layer = 1
+collision_mask = 0
+
+[node name="LeftWallCollision" type="CollisionShape2D" parent="StageBoundaries"]
+position = Vector2(-560, 0)
+shape = SubResource("RectangleShape2D_stage_wall")
+
+[node name="RightWallCollision" type="CollisionShape2D" parent="StageBoundaries"]
+position = Vector2(560, 0)
+shape = SubResource("RectangleShape2D_stage_wall")
+
+[node name="FighterContainer" type="Node2D" parent="."]
+position = Vector2(640, 560)
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+position = Vector2(640, 560)
+
+[node name="Fighter1Spawn" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(-240, 0)
+
+[node name="Fighter2Spawn" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(240, 0)
+
+[node name="StageCenter" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(0, 0)
+
+[node name="ArenaCamera" type="Camera2D" parent="."]
+position = Vector2(640, 360)
+limit_left = -320
+limit_top = -60
+limit_right = 1600
+limit_bottom = 780
+position_smoothing_enabled = true
+position_smoothing_speed = 10.0
+
+[node name="SanctumAtmosphere" type="Node2D" parent="."]
+script = ExtResource("3_atmosphere_script")
+canvas_modulate_path = NodePath("../SanctumCanvasModulate")
+dust_particles_path = NodePath("WindDustParticles")
+lightning_light_path = NodePath("../SanctumLights/DistantLightningLight")
+energy_material_targets = Array[NodePath]([NodePath("../SanctumParallax/Layer3_MidgroundPillars/FloatingFragmentsSprite"), NodePath("../SanctumParallax/Layer5_CombatFloor/SanctumFloor/CrackEnergyOverlay")])
+
+[node name="WindDustParticles" type="CPUParticles2D" parent="SanctumAtmosphere"]
+position = Vector2(640, 280)
+amount = 28
+lifetime = 4.5
+preprocess = 2.0
+emission_shape = 3
+emission_rect_extents = Vector2(720, 260)
+direction = Vector2(-1, 0.18)
+spread = 16.0
+gravity = Vector2(0, 8)
+initial_velocity_min = 24.0
+initial_velocity_max = 58.0
+scale_amount_min = 1.5
+scale_amount_max = 3.2
+alpha_curve = SubResource("Curve_dust_alpha")
+color = Color(0.898, 0.918, 0.949, 0.45)
+
+[node name="SanctumCanvasModulate" type="CanvasModulate" parent="."]
+color = Color(0.86, 0.9, 0.98, 1)
+
+[node name="SanctumLights" type="Node2D" parent="."]
+
+[node name="DistantLightningLight" type="PointLight2D" parent="SanctumLights"]
+position = Vector2(640, 140)
+color = Color(0.957, 0.969, 1, 1)
+energy = 0.0
+texture = SubResource("GradientTexture2D_point_light")
+texture_scale = 5.5
+
+[node name="SanctumCoreGlow" type="PointLight2D" parent="SanctumLights"]
+position = Vector2(640, 565)
+color = Color(0.259, 0.914, 1, 1)
+energy = 0.42
+texture = SubResource("GradientTexture2D_point_light")
+texture_scale = 3.2
+
+[node name="LeftPillarAccentLight" type="PointLight2D" parent="SanctumLights"]
+position = Vector2(360, 440)
+color = Color(0.259, 0.914, 1, 1)
+energy = 0.25
+texture = SubResource("GradientTexture2D_point_light")
+texture_scale = 2.2
+
+[node name="RightPillarAccentLight" type="PointLight2D" parent="SanctumLights"]
+position = Vector2(920, 440)
+color = Color(0.259, 0.914, 1, 1)
+energy = 0.25
+texture = SubResource("GradientTexture2D_point_light")
+texture_scale = 2.2

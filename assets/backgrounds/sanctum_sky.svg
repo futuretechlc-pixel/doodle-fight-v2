@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="720" viewBox="0 0 2560 720">
+  <defs>
+    <!-- Deep twilight sky to abyssal dark gradient locked to VEILBREAK palette -->
+    <linearGradient id="skyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#090B13"/>
+      <stop offset="32%" stop-color="#101727"/>
+      <stop offset="68%" stop-color="#25344D"/>
+      <stop offset="100%" stop-color="#101727"/>
+    </linearGradient>
+
+    <!-- Subtle central celestial veil glow to frame the sanctum horizon -->
+    <radialGradient id="sanctumHalo" cx="50%" cy="54%" r="48%">
+      <stop offset="0%" stop-color="#42E9FF" stop-opacity="0.16"/>
+      <stop offset="45%" stop-color="#25344D" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#101727" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Distant storm veil streak gradient -->
+    <linearGradient id="stormBand" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#171C2B" stop-opacity="0"/>
+      <stop offset="30%" stop-color="#25344D" stop-opacity="0.45"/>
+      <stop offset="50%" stop-color="#42E9FF" stop-opacity="0.10"/>
+      <stop offset="70%" stop-color="#25344D" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#171C2B" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Base sky fill -->
+  <rect x="0" y="0" width="2560" height="720" fill="url(#skyGrad)"/>
+
+  <!-- Atmospheric horizon halo -->
+  <ellipse cx="1280" cy="390" rx="1150" ry="300" fill="url(#sanctumHalo)"/>
+
+  <!-- High altitude veil cloud strata -->
+  <path d="M0,120 Q420,90 860,130 T1740,115 T2560,135 L2560,195 Q2120,175 1680,190 T820,175 T0,195 Z" fill="url(#stormBand)"/>
+  <path d="M0,245 Q540,215 1080,250 T2120,230 T2560,255 L2560,315 Q2040,295 1520,310 T520,295 T0,315 Z" fill="url(#stormBand)" opacity="0.85"/>
+  <path d="M0,360 Q640,335 1280,365 T2560,355 L2560,425 Q1920,410 1280,425 T0,415 Z" fill="url(#stormBand)" opacity="0.7"/>
+
+  <!-- Subtle distant rift arcs in upper sky -->
+  <path d="M740,275 A540,210 0 0,1 1820,275" fill="none" stroke="#42E9FF" stroke-width="1.5" stroke-opacity="0.14"/>
+  <path d="M880,305 A400,155 0 0,1 1680,305" fill="none" stroke="#E5EAF2" stroke-width="1" stroke-opacity="0.10"/>
+
+  <!-- Sparse distant star/ember pinpoints kept strictly muted so fighters stay high contrast -->
+  <g fill="#E5EAF2" opacity="0.22">
+    <circle cx="240" cy="84" r="1.4"/>
+    <circle cx="510" cy="142" r="1.1"/>
+    <circle cx="790" cy="68" r="1.6"/>
+    <circle cx="1040" cy="118" r="1.2"/>
+    <circle cx="1280" cy="56" r="1.8"/>
+    <circle cx="1510" cy="108" r="1.2"/>
+    <circle cx="1790" cy="72" r="1.5"/>
+    <circle cx="2060" cy="136" r="1.1"/>
+    <circle cx="2340" cy="92" r="1.5"/>
+  </g>
+</svg>
