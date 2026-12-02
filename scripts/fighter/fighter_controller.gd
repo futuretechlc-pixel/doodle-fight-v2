@@ -86,6 +86,75 @@ const BONE_Z := {
 	"thigh_r": 5, "shin_r": 5, "foot_r": 5,
 }
 
+# Kael's artist part PNGs (Step 2 rig, docs/KAEL_RIG_SPEC.md §3). The files
+# live under assets/characters/kael/ and are uploaded via the GitHub web UI
+# — the connector cannot push binaries, so they may be absent on a fresh
+# checkout, and the factory is the fallback (see _kael_texture_file).
+const KAEL_TEXTURE_DIR := "res://assets/characters/kael/"
+# Bone -> artist PNG file. The artist's parts (2026-12-01, 16 transparent
+# PNGs, one scale for all): limbs (upper_arm, forearm, thigh, shin) are
+# long-axis X with the joint at the LEFT-MIDDLE edge; boot/fist/head/torso/
+# pelvis are upright as drawn. _front goes to the _r (front) bones, _back
+# (darkened 28%) to the _l (rear) bones. The torso is ONE image
+# (kael_torso_front.png) split at the waist into an upper and a lower half
+# (see assets/characters/kael/SPRITES.md). The Vesper Blade is not here:
+# weapons have no texture slot yet (scripts/weapons/weapon_data.gd is pure
+# data), so the blade PNG waits for a weapon visual in Package 3's area.
+# "primary" is the texture dimension that maps to the bone length: "w" for
+# long-axis-X limbs, "h" for upright parts rotated 90 deg onto the bone.
+# "rot" is the sprite rotation: upright parts are rotated onto the bone
+# (their height becomes the bone length); limbs need none.
+const KAEL_BONE := {
+	"pelvis": {"file": "kael_pelvis_front.png", "primary": "h", "rot": PI * 0.5},
+	"spine_lower": {"file": "kael_torso_lower.png", "primary": "h", "rot": PI * 0.5},
+	"spine_upper": {"file": "kael_torso_upper.png", "primary": "h", "rot": PI * 0.5},
+	"head": {"file": "kael_head_front.png", "primary": "h", "rot": PI * 0.5},
+	"upper_arm_r": {"file": "kael_upper_arm_front.png", "primary": "w", "rot": 0.0},
+	"upper_arm_l": {"file": "kael_upper_arm_back.png", "primary": "w", "rot": 0.0},
+	"forearm_r": {"file": "kael_forearm_front.png", "primary": "w", "rot": 0.0},
+	"forearm_l": {"file": "kael_forearm_back.png", "primary": "w", "rot": 0.0},
+	"hand_r": {"file": "kael_fist_front.png", "primary": "w", "rot": 0.0},
+	"hand_l": {"file": "kael_fist_back.png", "primary": "w", "rot": 0.0},
+	"thigh_r": {"file": "kael_thigh_front.png", "primary": "w", "rot": 0.0},
+	"thigh_l": {"file": "kael_thigh_back.png", "primary": "w", "rot": 0.0},
+	"shin_r": {"file": "kael_shin_front.png", "primary": "w", "rot": 0.0},
+	"shin_l": {"file": "kael_shin_back.png", "primary": "w", "rot": 0.0},
+	"foot_r": {"file": "kael_boot_front.png", "primary": "w", "rot": 0.0},
+	"foot_l": {"file": "kael_boot_back.png", "primary": "w", "rot": 0.0},
+}
+# Bones with no artist art (hidden for Kael when the artist PNGs are
+# present). The head carries the scarf and the upper arm carries the
+# shoulder cap, so there is no separate neck or shoulder art. The factory
+# covers these bones when the PNGs are absent (fresh checkout).
+const KAEL_HIDDEN_BONES := ["neck", "shoulder_l", "shoulder_r"]
+
+# Kael chin collar — code-drawn overlap piece (2026-12-02 chin-notch fix).
+# The notch: with the head rest at -2 px (scenes/fighters/kael.tscn) the
+# chin bottom sits at y~356-359 for x 657-660 while the torso/shoulder top
+# is at y~380-386, leaving a 15-25 px background wedge under the chin —
+# and no head art at all right of x=660 (the torso art's top-right is
+# transparent there). Closing it by translation alone would sink the head
+# joint into the chest, so a small collar bridges chin and torso instead.
+# Neck-bone-local points (x = up toward the head, y = forward toward the
+# chin when facing right; neck joint at the idle-frame global (641, 372)):
+# the top edge sits ~4 px above (behind) the chin so the jaw hides it, the
+# bottom edge sits 4+ px inside the torso/shoulder mass so no seam shows,
+# and the front edge slopes down to the shoulder like a trapezius.
+const KAEL_COLLAR_COLOR := Color("090B13")
+const KAEL_COLLAR_RIM_COLOR := Color("42E9FF")
+const KAEL_COLLAR_POINTS := [
+	Vector2(20, 9), Vector2(20, 16), Vector2(14, 24), Vector2(-18, 24),
+	Vector2(-20, 10), Vector2(-10, 6), Vector2(8, 6),
+]
+# The rim follows the collar's top edge only: that is the one edge that
+# shows against the background. The front and bottom edges are silhouette
+# edges (they sit inside the shoulder/torso mass), so they get no rim.
+const KAEL_COLLAR_RIM_POINTS := [
+	Vector2(20, 9), Vector2(20, 16), Vector2(14, 24),
+]
+# Width of the cyan rim line, in game px (the art's rim-light is ~1-2 px).
+const KAEL_COLLAR_RIM_WIDTH := 1.5
+
 # Runtime state. current_health/current_stamina are the values Package 3
 # reads and spends; this package only regenerates stamina and resets them.
 var current_health: float
@@ -113,12 +182,38 @@ func _ready() -> void:
 	_skeleton = get_parent().get_node("SkeletonContainer/Skeleton2D") as Skeleton2D
 	_player = get_parent().get_node("AnimationPlayer") as AnimationPlayer
 	_state_machine = get_parent().get_node("FighterStateMachine") as FighterStateMachine
-	_assign_part_textures()
+	var kael_art := _assign_part_textures()
+	_add_kael_collar(kael_art)
+	_apply_rest_pose()
 	FighterAnimationBuilder.build(_player)
 	_state_machine.setup(self, _player)
 	_player.animation_finished.connect(_on_animation_finished)
 	reset_stats()
 	face_direction(facing_direction)
+
+
+# Poses every Bone2D at its rest transform. The scene file stores only the
+# `rest` on each bone (no Node2D transform), so without this every bone
+# sits at the fighter origin and all part sprites pile up there; the rest
+# positions are what spread the skeleton into the fighter's shape.
+# Runs before the animation clips are built, so bones the clips never
+# move stay at rest and the clips' rest+delta keys land on a posed skeleton.
+func _apply_rest_pose() -> void:
+	if _skeleton == null:
+		return
+	_apply_rest_pose_recursive(_skeleton)
+
+
+# Recursive bone walk: copies each Bone2D's rest into its live transform
+# (the Node2D transform is the pose the sprites render from), then
+# descends so the whole chain is posed, not just the top bones.
+func _apply_rest_pose_recursive(node: Node) -> void:
+	for child in node.get_children():
+		if child is Bone2D:
+			# The rest is the bone's pose relative to its parent bone, and
+			# the live transform is the same space, so a plain copy poses it.
+			(child as Bone2D).transform = (child as Bone2D).rest
+		_apply_rest_pose_recursive(child)
 
 
 # Gravity, horizontal movement, jumping and stamina regen. Animation choice
@@ -231,13 +326,36 @@ func get_animation_player() -> AnimationPlayer:
 	return _player
 
 
-# Gives every bone's Sprite2D its generated texture, scale and draw order.
-# Textures come from the factory (no committed PNGs in the prototype);
-# the sprite is centred on the bone segment and stretched slightly past
-# both joints so limbs never show gaps.
-func _assign_part_textures() -> void:
+# Loads a Kael PNG by file name, or null when the file is not present.
+# Null is not an error: it means "use the factory texture", which keeps
+# the game running on branches where the PNGs have not been uploaded yet.
+static func _kael_texture_file(file_name: String) -> Texture2D:
+	var path: String = KAEL_TEXTURE_DIR + file_name
+	if not ResourceLoader.exists(path):
+		return null
+	return ResourceLoader.load(path) as Texture2D
+
+
+# Gives every bone's Sprite2D its texture, scale and draw order.
+# Kael uses the artist's PNGs (Step 2 rig) when they are present; every
+# other fighter — and Kael before the PNGs land on the branch — uses the
+# generated factory texture. The sprite is centred on the bone segment and
+# stretched slightly past both joints so limbs never show gaps.
+# Returns whether Kael's artist set is present (the head file is the
+# canary): the chin collar (see _add_kael_collar) needs the same answer,
+# so it is computed once here instead of re-checked there.
+func _assign_part_textures() -> bool:
 	var bones: Array[Bone2D] = []
 	_collect_bones(_skeleton, bones)
+	# The head file is the canary: if it is present, the whole artist set
+	# is present and Kael uses it (neck and shoulders hidden, since the
+	# head carries the scarf and the upper arm carries the shoulder cap).
+	# If it is absent, Kael falls back to the factory for every bone,
+	# neck and shoulders included, so the game still runs while the PNGs
+	# are being uploaded (they arrive via web UI, not the connector).
+	var kael_art := false
+	if character_id == "kael":
+		kael_art = _kael_texture_file(String(KAEL_BONE["head"]["file"])) != null
 	for bone in bones:
 		var bone_name := bone.name
 		if not BONE_PART.has(bone_name):
@@ -245,12 +363,76 @@ func _assign_part_textures() -> void:
 		var sprite := _find_sprite(bone)
 		if sprite == null:
 			continue
+		# No separate neck or shoulder art: hide those sprites for Kael
+		# (the head's scarf and the upper arm's shoulder cap cover them).
+		# Give them the factory texture anyway (and hide them) so the
+		# "sprite has texture" validator check still passes; an invisible
+		# sprite never renders, so the factory texture is never seen.
+		if kael_art and bone_name in KAEL_HIDDEN_BONES:
+			var part_hidden: StringName = BONE_PART[bone_name]
+			sprite.texture = SilhouetteFactory.texture_for(part_hidden, character_id, accent_color)
+			sprite.visible = false
+			continue
 		var part: StringName = BONE_PART[bone_name]
-		sprite.texture = SilhouetteFactory.texture_for(part, character_id, accent_color)
 		var size: Vector2 = PART_SIZE[bone_name]
-		sprite.scale = Vector2(size.y / SilhouetteFactory.CANVAS_SIZE * JOINT_OVERLAP, size.x / SilhouetteFactory.CANVAS_SIZE)
+		# Kael's PNG wins when the file exists; otherwise the factory
+		# texture is the fallback, so the game still runs while the PNGs
+		# are being uploaded (they arrive via web UI, not the connector).
+		var tex: Texture2D = null
+		if kael_art and KAEL_BONE.has(bone_name):
+			tex = _kael_texture_file(String(KAEL_BONE[bone_name]["file"]))
+		if tex == null:
+			sprite.texture = SilhouetteFactory.texture_for(part, character_id, accent_color)
+			sprite.scale = Vector2(size.y / SilhouetteFactory.CANVAS_SIZE * JOINT_OVERLAP, size.x / SilhouetteFactory.CANVAS_SIZE)
+			sprite.rotation = 0.0
+		else:
+			# The artist's parts are drawn at one consistent scale, so a
+			# UNIFORM scale preserves the anatomy (no squash or stretch):
+			# the primary dimension (texture width for long-axis-X limbs,
+			# texture height for upright parts rotated onto the bone) maps
+			# to the bone length, stretched slightly past both joints.
+			sprite.texture = tex
+			var cfg: Dictionary = KAEL_BONE[bone_name]
+			var primary: String = String(cfg["primary"])
+			var div: float = float(tex.get_width()) if primary == "w" else float(tex.get_height())
+			var s: float = size.y / div * JOINT_OVERLAP
+			sprite.scale = Vector2(s, s)
+			sprite.rotation = float(cfg["rot"])
 		sprite.position = Vector2(size.y * 0.5, 0.0)
 		sprite.z_index = int(BONE_Z[bone_name])
+	return kael_art
+
+
+# Adds Kael's chin collar: a code-drawn Polygon2D (dark navy, the art's
+# silhouette colour) plus a thin cyan rim line along its top edge,
+# parented to the neck bone so it rides the neck while the head bobs and
+# turns on top of it. WHY a separate piece instead of moving the head:
+# the head rest is already -2 px and closing the notch by translation
+# alone would sink the head joint into the chest. WHY code, not a PNG:
+# the piece is a simple flat shape, so no binary upload is needed.
+# WHY z 1: above the torso (0) so it covers the torso top, below the
+# head (2) so the jaw hides the collar's top edge. Only for Kael with
+# the artist PNGs: the notch is an art gap, and the factory fallback
+# (round head blob, capsule torso) has no such gap, so it stays untouched.
+func _add_kael_collar(kael_art: bool) -> void:
+	if not kael_art or character_id != "kael":
+		return
+	var neck := get_bone("neck")
+	if neck == null:
+		return
+	var collar := Polygon2D.new()
+	collar.name = "KaelCollar"
+	collar.polygon = PackedVector2Array(KAEL_COLLAR_POINTS)
+	collar.color = KAEL_COLLAR_COLOR
+	collar.z_index = 1
+	neck.add_child(collar)
+	var rim := Line2D.new()
+	rim.name = "KaelCollarRim"
+	rim.points = PackedVector2Array(KAEL_COLLAR_RIM_POINTS)
+	rim.default_color = KAEL_COLLAR_RIM_COLOR
+	rim.width = KAEL_COLLAR_RIM_WIDTH
+	rim.z_index = 1
+	neck.add_child(rim)
 
 
 # Collects every Bone2D under a node, in tree order.

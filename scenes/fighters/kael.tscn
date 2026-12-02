@@ -2,9 +2,28 @@
 ; the base defaults already are Kael's (character_id "kael", cyan accent,
 ; speed 260, jump -420, health 1000, stamina 100, regen 18/s).
 ; Contract reference: docs/FIGHTER_CONTRACT.md §9.
+; Head rest override (2026-12-02): the head joint sits 2 px BELOW the
+; neck joint instead of the base 9 px above it. Kael's head art spans
+; 2.5 px below its joint while the torso-upper art tops out 3.25 px
+; above the neck joint, so at 9 px the head floated with a visible gap
+; over the torso — and the gap is worst under the chin (the head art's
+; chin ends high while the torso art's top-right is transparent, the
+; torso top being a narrow peak at the centre-left). At -2 px the chin
+; and the scarf tail meet the torso top and Kael reads as one character;
+; the head is not sunk into the chest (the hair still clears the
+; shoulders). The -2 alone still leaves a 15-25 px background wedge under
+; the chin at x~656-660 (no head art right of x=660); that wedge is closed
+; by the code-drawn chin collar, not by sinking the head further — see
+; FighterController._add_kael_collar (KAEL_COLLAR_POINTS). Ryka and Veil
+; Guard keep the base rest (their factory art is centred differently). The
+; validator (tests/animation/validate_fighter.gd) carries a Kael-only
+; exception for this rest value.
 
 [gd_scene load_steps=2 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/fighters/fighter_base.tscn" id="1_base"]
 
 [node name="Kael" instance=ExtResource("1_base")]
+
+[node name="head" parent="SkeletonContainer/Skeleton2D/root/pelvis/spine_lower/spine_upper/neck"]
+rest = Transform2D(1, 0, 0, 1, -2, 0)
