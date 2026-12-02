@@ -158,6 +158,15 @@ func is_shaking() -> bool:
 	return _shake_intensity > 0.0
 
 
+## The shake offset amplitude right now, in logical pixels (0 when no shake
+## is running). Validators and the hit-feel capture read this to prove the
+## shake settles to exactly zero instead of freezing off-centre.
+func get_shake_amplitude() -> float:
+	if not is_shaking():
+		return 0.0
+	return _current_shake_amplitude()
+
+
 ## Damped decay curve: starts at full intensity and falls smoothly to zero at the end.
 func _current_shake_amplitude() -> float:
 	if _shake_duration <= 0.0:

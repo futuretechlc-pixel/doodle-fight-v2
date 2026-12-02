@@ -36,7 +36,10 @@ func _exit_tree() -> void:
 
 ## Flashes `target` (and its children) in `flash_color` for `duration` real seconds.
 ## Returns how many materials were driven; 0 means the target has no compatible shader.
-func flash(target: CanvasItem, flash_color: Color, duration: float, invert: bool = false) -> int:
+## `strength_scale` (0.0-1.0) dims the flash: reduced-flashing mode plays the
+## target tint at a fraction of full strength instead of dropping it entirely
+## (the full-screen flash is the one that goes away completely).
+func flash(target: CanvasItem, flash_color: Color, duration: float, invert: bool = false, strength_scale: float = 1.0) -> int:
 	if target == null or not is_instance_valid(target) or duration <= 0.0:
 		return 0
 	var materials: Array[ShaderMaterial] = []
@@ -48,10 +51,10 @@ func flash(target: CanvasItem, flash_color: Color, duration: float, invert: bool
 	for flash_material: ShaderMaterial in materials:
 		flash_material.set_shader_parameter(PARAM_COLOR, flash_color)
 		_set_enabled(flash_material, true)
-		flash_material.set_shader_parameter(PARAM_STRENGTH, 1.0)
+		flash_material.set_shader_parameter(PARAM_STRENGTH, clampf(strength_scale, 0.0, 1.0))
 		if _has_uniform(flash_material, PARAM_INVERT):
 			flash_material.set_shader_parameter(PARAM_INVERT, invert)
-	_active_flashes.append({"materials": materials, "elapsed": 0.0, "duration": duration})
+	_active_flashes.append({"materials": materials, "elapsed": 0.0, "duration": duration, "strength_scale": clampf(strength_scale, 0.0, 1.0)})
 	if not is_processing():
 		_last_ticks_usec = Time.get_ticks_usec()
 		set_process(true)
@@ -89,7 +92,7 @@ func advance(real_delta: float) -> void:
 			_finish(materials)
 			_active_flashes.remove_at(index)
 			continue
-		var strength: float = 1.0 - entry["elapsed"] / entry["duration"]
+		var strength: float = float(entry["strength_scale"]) * (1.0 - entry["elapsed"] / entry["duration"])
 		for flash_material: ShaderMaterial in materials:
 			flash_material.set_shader_parameter(PARAM_STRENGTH, strength)
 	if _active_flashes.is_empty():

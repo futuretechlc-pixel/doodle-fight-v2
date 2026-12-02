@@ -8,6 +8,10 @@ var _master_slider: HSlider
 var _music_slider: HSlider
 var _sfx_slider: HSlider
 var _vibration_toggle: CheckButton
+# Hit-feel toggles (GameSettings): shake strength 0-100% and reduced
+# flashing. They live in the same settings file, in their own section.
+var _shake_slider: HSlider
+var _reduced_flashing_toggle: CheckButton
 
 
 # Builds the settings controls, loads saved values and applies them to available audio buses.
@@ -42,6 +46,11 @@ func _build_settings() -> void:
 	_vibration_toggle.text = "VIBRATION"
 	_vibration_toggle.add_theme_font_size_override("font_size", 18)
 	panel.add_child(_vibration_toggle)
+	_shake_slider = _add_slider(panel, "SHAKE STRENGTH")
+	_reduced_flashing_toggle = CheckButton.new()
+	_reduced_flashing_toggle.text = "REDUCED FLASHING"
+	_reduced_flashing_toggle.add_theme_font_size_override("font_size", 18)
+	panel.add_child(_reduced_flashing_toggle)
 	var save_button := Button.new()
 	save_button.text = "SAVE"
 	save_button.custom_minimum_size = Vector2(0.0, 56.0)
@@ -83,6 +92,10 @@ func _load_settings() -> void:
 		_music_slider.value = float(config.get_value("audio", "music", 80.0))
 		_sfx_slider.value = float(config.get_value("audio", "sfx", 80.0))
 		_vibration_toggle.button_pressed = bool(config.get_value("controls", "vibration", true))
+	# Hit-feel comes from GameSettings (same file, its own section) so the
+	# menu and the effects manager can never disagree about the keys.
+	_shake_slider.value = GameSettings.get_shake_strength() * 100.0
+	_reduced_flashing_toggle.button_pressed = GameSettings.is_reduced_flashing()
 	_apply_audio_settings()
 
 
@@ -102,13 +115,18 @@ func _set_bus_volume(bus_name: String, normalized_value: float) -> void:
 	AudioServer.set_bus_volume_db(bus_index, linear_to_db(maxf(normalized_value / 100.0, 0.0001)))
 
 
-# Saves all preferences locally so they survive app restarts.
+# Saves all preferences locally so they survive app restarts. The existing
+# file is loaded first, never replaced with a fresh one, so saving here
+# cannot wipe a section another writer owns (the hit-feel keys).
 func _save_settings() -> void:
 	var config := ConfigFile.new()
+	config.load(SETTINGS_PATH)
 	config.set_value("audio", "master", _master_slider.value)
 	config.set_value("audio", "music", _music_slider.value)
 	config.set_value("audio", "sfx", _sfx_slider.value)
 	config.set_value("controls", "vibration", _vibration_toggle.button_pressed)
+	config.set_value(GameSettings.HIT_FEEL_SECTION, GameSettings.KEY_SHAKE_STRENGTH, clampf(_shake_slider.value / 100.0, 0.0, 1.0))
+	config.set_value(GameSettings.HIT_FEEL_SECTION, GameSettings.KEY_REDUCED_FLASHING, _reduced_flashing_toggle.button_pressed)
 	config.save(SETTINGS_PATH)
 
 

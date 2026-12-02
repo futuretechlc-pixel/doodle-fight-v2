@@ -305,9 +305,13 @@ func _on_fighter_damaged(fighter, damage: float) -> void:
 # A resolved hit: forwards it to the effects manager (Package 4) when
 # one is wired, so every hit gets its hit-stop, shake, particles and
 # sound. Effects never change combat state; this is presentation only.
+# The defender handle is passed along: HitData only stores Node2D
+# defenders, and the real fighter handle is the FighterController (a plain
+# Node), so without it the effects manager would never see the fighter to
+# knock back, squash or flash.
 func _on_attack_connected(_attacker, _defender, hit_data) -> void:
 	if _effects_manager != null and _effects_manager.has_method("play_hit"):
-		_effects_manager.play_hit(hit_data)
+		_effects_manager.play_hit(hit_data, _defender)
 
 
 # Feeds Package 6's CombatHud (update_combat_state) when values changed

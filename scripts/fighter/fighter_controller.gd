@@ -47,6 +47,12 @@ signal facing_changed(direction: int)
 # Gravity applied in _physics_process (px/s^2). The GDD gives jump velocity
 # but no gravity; 1200 keeps jumps snappy at 60 FPS.
 const GRAVITY := 1200.0
+# Knockback friction in px/s^2: how fast a hit's shove bleeds off (the
+# game-feel lab's number — 320 force against 900 friction settles in about
+# a third of a second, so the slide is a visible shove, never a drift).
+# The slide always ends at exactly zero: _physics_process walks the
+# velocity toward zero by this fixed step each frame.
+const KNOCKBACK_FRICTION := 900.0
 # Part sprites are drawn slightly longer than their bone segment so joints
 # overlap and no limb gaps show (acceptance: "no visible limb gaps").
 const JOINT_OVERLAP := 1.18
@@ -173,6 +179,13 @@ var _move_direction: float = 0.0
 var _jump_requested: bool = false
 var _crouching: bool = false
 var _blocking: bool = false
+# Positional knockback velocity from the last hit (px/s). The knockback
+# animation clip alone never moved the body, so a heavy hit read as a pose
+# instead of a shove; the EffectsManager sets this through
+# apply_knockback() and _physics_process bleeds it off. It is separate from
+# the walk velocity so a shove and a held walk input add instead of
+# overwriting each other.
+var _knockback_velocity: Vector2 = Vector2.ZERO
 
 
 # Wires the fighter up: part textures, animation clips, state machine.
@@ -372,11 +385,19 @@ func _physics_process(delta: float) -> void:
 	if not _body.is_on_floor():
 		_body.velocity.y += GRAVITY * delta
 	if controls_enabled:
-		_body.velocity.x = _move_direction * move_speed
+		_body.velocity.x = _move_direction * move_speed + _knockback_velocity.x
 		if _jump_requested and _body.is_on_floor():
 			_body.velocity.y = jump_velocity
 	else:
-		_body.velocity.x = 0.0
+		# The animation test scene disables controls so the fighter stands
+		# still — but a shove is not a control input, so the knockback
+		# velocity still applies here (tests drive it the same way).
+		_body.velocity.x = _knockback_velocity.x
+	# The shove bleeds off at a fixed rate, so the slide always ends at
+	# exactly zero instead of creeping. Delta is the scaled physics delta,
+	# so the slide pauses during a hit-stop freeze and resumes after it —
+	# the frozen body stays frozen, like the rest of the simulation.
+	_knockback_velocity = _knockback_velocity.move_toward(Vector2.ZERO, KNOCKBACK_FRICTION * delta)
 	_jump_requested = false
 	_body.move_and_slide()
 	# Stamina only regenerates here; spending is Package 3's job.
@@ -395,6 +416,29 @@ func _physics_process(delta: float) -> void:
 func reset_stats() -> void:
 	current_health = max_health
 	current_stamina = max_stamina
+
+
+# Shoves the body along `direction` at `force` px/s. The EffectsManager
+# calls this from its feedback() bundle; a new shove replaces the old one
+# instead of adding to it, so two hits in one frame cannot stack into a
+# launch. The slide itself lives in _physics_process (friction decay plus
+# move_and_slide), so the body still collides with the floor while it slides.
+func apply_knockback(direction: Vector2, force: float) -> void:
+	if _body == null or direction == Vector2.ZERO or force <= 0.0:
+		return
+	_knockback_velocity = direction.normalized() * force
+
+
+# The knockback velocity still to bleed off (validators and the hit-feel
+# capture read this to prove the slide settles at exactly zero).
+func get_knockback_velocity() -> Vector2:
+	return _knockback_velocity
+
+
+# True once the slide has fully bled off (the body is back under the
+# walk input's control alone).
+func is_knockback_settled() -> bool:
+	return _knockback_velocity == Vector2.ZERO
 
 
 # Sets the desired walk direction (-1 left, 0 still, 1 right). The body

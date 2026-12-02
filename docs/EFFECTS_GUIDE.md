@@ -71,8 +71,11 @@ connection. `HitData` is read by field name only (`hit_type`,
 
 | Call | Purpose |
 |---|---|
-| `play_hit(hit_data) -> bool` | Full feedback for one resolved hit |
-| `play_hit_effect(category, position, direction, defender, accent) -> bool` | Same, without a HitData object |
+| `feedback(tier, position, direction, defender, accent, category, fatal) -> bool` | **The one entry point for hit/death feedback** (see §3.1) |
+| `play_hit(hit_data, defender_override) -> bool` | Full feedback for one resolved hit (adapter over `feedback`) |
+| `play_hit_effect(category, position, direction, defender, accent) -> bool` | Same, without a HitData object (adapter over `feedback`) |
+| `tier_for_category(category) -> StringName` | Tier a contract category maps to |
+| `set_hit_feel_settings(shake_strength, reduced_flashing)` / `reload_hit_feel_settings()` | Hit-feel toggles in memory / from the settings file |
 | `play_ground_dust(position)` | Dust puff (landing, knockdown) |
 | `register_camera(camera)` | Camera that receives shake / zoom |
 | `register_weapon_trail(fighter, tip, base, weapon_id, trail_set_id) -> SlashTrail` | Bind a weapon's trail (Twin Fangs: call once per blade) |
@@ -103,6 +106,48 @@ nothing.
 
 These rows are frozen by the contract. `HitEffectLibrary` holds a copy and
 reports an error at startup if a `.tres` drifts from it.
+
+### 3.1 Hit-feel tiers and `feedback()` (hit-feel polish pass)
+
+Every hit and death is one tier, and one `feedback(tier, pos)` call plays
+that tier's whole bundle: normal hit = `medium`, boss hit and kill =
+`large`, `small` is the lightest bundle. `play_hit`, `play_hit_effect` and
+the `fighter_defeated` handler are adapters over `feedback()` — nothing
+plays hit feedback except through it.
+
+The tier drives the physical extras; the category (when given) picks the
+frozen bundle above. A fatal hit plays the kill bundle plus ground dust at
+the defender's feet. The death signal fires right after the killing hit in
+the same `resolve_hit` call, so `feedback()` dedupes: a kill bundle on the
+same fighter within 0.25 s of real time is skipped and only the physical
+extras run, so the flash, sound and shake are never doubled.
+
+| Tier | Knockback | Squash | Bundle (no category given) |
+|---|---|---|---|
+| `small` | none | none | `block` |
+| `medium` | 200 px/s | 0.10 | `light` (3-frame stop = 0.05 s) |
+| `large` | 380 px/s | 0.20 | `critical` (fatal: `kill`) |
+
+Knockback is a positional slide on the fighter's body (friction 900 px/s²,
+so medium settles in ~0.22 s, large in ~0.42 s); squash is a
+stretch-and-spring-back on the `SkeletonContainer` only, never the physics
+body, and always ends at exactly its rest scale. Both are duck-typed: a
+defender without `apply_knockback` or without a `SkeletonContainer`
+simply skips that layer.
+
+The defender the combat signal carried is passed through `play_hit`
+(`defender_override`): `HitData` only stores `Node2D` defenders, and the
+real fighter handle is the `FighterController` (a plain `Node`), so
+`HitData.defender` is null in a real duel while the signal has the fighter.
+`DuelManager` and `PracticeManager` pass it along for the same reason.
+
+Settings (same `user://veilbreak_settings.cfg` file, `hit_feel` section,
+read through `GameSettings`): shake strength 0–100 % scales the shake and
+the zoom punch (0 = the camera does not move); reduced flashing drops the
+full-screen flash and dims the target flash to 0.35. Deliberately left
+out: damage numbers (no HUD number system exists), camera roll, slow-motion
+retuning (contract-frozen), and slash-trail wiring (no production code
+calls `handle_animation_event` yet — pre-existing integration gap).
 
 Values chosen by Package 4 (not in the contract, free to tune):
 

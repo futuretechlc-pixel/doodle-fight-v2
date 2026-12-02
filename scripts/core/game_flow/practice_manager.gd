@@ -225,10 +225,12 @@ func _on_fighter_defeated(_fighter) -> void:
 
 
 # A resolved hit: forwards it to the effects manager when one is wired
-# (presentation only, same as DuelManager).
+# (presentation only, same as DuelManager). The defender handle is passed
+# along for the same reason as in DuelManager: HitData.defender is null for
+# the real fighter handle (the FighterController is a plain Node).
 func _on_attack_connected(_attacker, _defender, hit_data) -> void:
 	if _effects_manager != null and _effects_manager.has_method("play_hit"):
-		_effects_manager.play_hit(hit_data)
+		_effects_manager.play_hit(hit_data, _defender)
 
 
 # Feeds Package 6's CombatHud with an unlimited timer (-1 renders as
