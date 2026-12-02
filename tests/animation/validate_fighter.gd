@@ -201,6 +201,23 @@ func _check_fighter(fighter: Node) -> void:
 	_check(fighter.scale.x == 1.0, label + ": body never mirrored")
 	controller.face_direction(1)
 	_check(container.scale.x == 1.0, label + ": faces right (container 1)")
+	# Round 4 blade/dummy rule: the Vesper Blade visual is Kael's only.
+	# Kael carries it (when the PNG is in this checkout); Veil Guard and
+	# Ryka carry no Kael blade. Veil Guard is a temporary dummy, so it
+	# also carries a "TEMP DUMMY" tag above its head (see
+	# FighterController._add_temporary_dummy_label). Checked here, before
+	# the swing test attaches its own test blade to WeaponSocket_R.
+	var socket_r: WeaponSocket = controller.get_socket("WeaponSocket_R")
+	var blade_visual: Node = socket_r.get_node_or_null("VesperBladeVisual") if socket_r != null else null
+	if controller.character_id == "kael" and ResourceLoader.exists("res://assets/characters/kael/kael_blade_front.png"):
+		_check(blade_visual != null, label + ": Kael carries the Vesper Blade visual")
+	else:
+		_check(blade_visual == null, label + ": no Kael blade visual on " + controller.character_id)
+	var dummy_label: Label = fighter.get_node_or_null("DummyLabel") as Label
+	if controller.character_id == "veil_guard":
+		_check(dummy_label != null and dummy_label.text == "TEMP DUMMY", label + ": Veil Guard marked TEMP DUMMY")
+	else:
+		_check(dummy_label == null, label + ": no dummy tag on " + controller.character_id)
 	# The swing test starts on frame 3 (see _process), after the socket
 	# check, so the heavy attack does not move the hand before the socket
 	# has been checked against its bone.
