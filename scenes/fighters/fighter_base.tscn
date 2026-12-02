@@ -25,7 +25,15 @@ size = Vector2(64, 190)
 size = Vector2(100, 80)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_heavy"]
-size = Vector2(130, 100)
+; Heavy hitbox is 160 tall centred at y -140 (spans -220..-60): an
+; overhead swing's arc passes through the head, so the zone must reach
+; the head (measured 186-225 px above the feet; the old 100-tall rect
+; at -110 stopped at -160, 26 px short, so no heavy hit could ever
+; touch the head). The rect is trigger-only — the distance rule in
+; HitboxController decides every hit — so this changes no damage,
+; reach or hit outcome; it only makes the head-zone overlap real for
+; the hit-label presenter. The light rect stays chest-height (-150..-70).
+size = Vector2(130, 160)
 
 [node name="FighterRoot" type="CharacterBody2D"]
 collision_layer = 1
@@ -182,7 +190,10 @@ collision_layer = 5
 collision_mask = 4
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Combat/HeavyHitbox"]
-position = Vector2(60, -110)
+; y -140: centre of the 160-tall heavy rect (spans -220..-60). Only x
+; is reconfigured per swing (HitboxController._configure_shape); y
+; stays here. See the RectangleShape2D_heavy note above.
+position = Vector2(60, -140)
 shape = SubResource("RectangleShape2D_heavy")
 disabled = true
 

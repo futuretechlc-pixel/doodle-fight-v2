@@ -220,6 +220,14 @@ func get_weapon_id(fighter) -> StringName:
 	return _weapons.get_weapon_id(fighter)
 
 
+# Current combo chain step for a fighter (0 = no chain, 1 = after the
+# first chained hit, 2 = after the second). Read-only probe for the
+# HUD and for the hit-label presenter (COMBO xN): it reads
+# ComboManager.get_step directly and never changes combat state.
+func get_combo_step(fighter) -> int:
+	return _combo.get_step(fighter)
+
+
 # The full WeaponData for a fighter's weapon (never null).
 func get_weapon(fighter) -> WeaponData:
 	return _weapons.get_weapon(fighter)
