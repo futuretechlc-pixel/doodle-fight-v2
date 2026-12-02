@@ -12,6 +12,9 @@ var _timer_label: Label
 var _round_label: Label
 var _player_label: Label
 var _enemy_label: Label
+# Live style label for the player ("STEADY" .. "LEGENDARY!"), shown in
+# the player name row directly above the health bar.
+var _style_label: Label
 
 
 # Creates the health, stamina, timer and round widgets, then adds the shared touch-control overlay.
@@ -37,8 +40,18 @@ func _build_hud() -> void:
 	add_child(top)
 	var player_column := _make_column()
 	top.add_child(player_column)
+	# Name row: the fighter name on the left, the live style label on
+	# the right, directly above the health bar — the label changes as
+	# the fighter's style rating climbs (STEADY -> SHARP! -> ...).
+	var player_name_row := HBoxContainer.new()
+	player_name_row.add_theme_constant_override("separation", 8)
+	player_column.add_child(player_name_row)
 	_player_label = _make_label("KAEL", 18, Color("#42E9FF"))
-	player_column.add_child(_player_label)
+	_player_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	player_name_row.add_child(_player_label)
+	_style_label = _make_label("STEADY", 16, Color("#FFD166"))
+	_style_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	player_name_row.add_child(_style_label)
 	_player_health = _make_bar(Color("#42E9FF"))
 	_player_trail = _make_bar(Color("#8491A8"))
 	player_column.add_child(_player_trail)
@@ -133,6 +146,24 @@ func _set_health(live_bar: ProgressBar, trailing_bar: ProgressBar, current: floa
 	var trail_tween := create_tween()
 	trail_tween.tween_interval(0.25)
 	trail_tween.tween_property(trailing_bar, "value", normalized_health, 0.24)
+
+
+# Sets the live style label shown next to the player's health bar
+# ("STEADY" .. "LEGENDARY!"). Called by the game-flow owner when the
+# rating changes; an empty label leaves the current text alone, so an
+# adapter without style tracking never blanks the HUD.
+func set_style_label(label: String) -> void:
+	if label == "" or _style_label == null:
+		return
+	if _style_label.text != label:
+		_style_label.text = label
+
+
+# The style label currently shown (for tests and the game-flow owner).
+func get_style_label() -> String:
+	if _style_label == null:
+		return "STEADY"
+	return _style_label.text
 
 
 # Allows the game-flow owner to show the practice timer as unlimited without special HUD state.

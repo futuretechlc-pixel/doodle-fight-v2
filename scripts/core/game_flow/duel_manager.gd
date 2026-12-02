@@ -196,6 +196,12 @@ func start_match() -> void:
 func _start_round() -> void:
 	current_round += 1
 	_reset_fighters()
+	# Fresh style rating each round: SF2-style labels escalate during
+	# a round, so both fighters start the round back at STEADY. The
+	# adapter may be a test mock without style tracking — guarded.
+	if _combat_adapter != null and _combat_adapter.has_method("reset_style_rating"):
+		_combat_adapter.reset_style_rating(_player)
+		_combat_adapter.reset_style_rating(_enemy)
 	round_timer = ROUND_TIME
 	phase = Phase.FIGHTING
 	if _ai != null:
@@ -327,6 +333,9 @@ func _feed_hud(force: bool = false) -> void:
 		"stamina": int(float(_player.get("current_stamina"))),
 		"timer": int(ceil(maxf(round_timer, 0.0))),
 		"round": current_round,
+		# The player's live style label: part of the change check, so
+		# the HUD is re-fed exactly when the label changes.
+		"style_label": _style_label_for(_player),
 	}
 	if not force and values == _hud_cache:
 		return
@@ -337,6 +346,20 @@ func _feed_hud(force: bool = false) -> void:
 		values["stamina"], values["timer"], values["round"],
 		_display_name(_player), _display_name(_enemy)
 	)
+	# The style label is fed separately (not part of
+	# update_combat_state) so the existing HUD signature stays
+	# untouched for the other callers.
+	if _hud.has_method("set_style_label"):
+		_hud.set_style_label(String(values["style_label"]))
+
+
+# The player's current style label from the combat adapter ("" when
+# the adapter has no style tracking, e.g. a test mock — the HUD then
+# keeps its default STEADY text).
+func _style_label_for(fighter) -> String:
+	if _combat_adapter != null and _combat_adapter.has_method("get_style_label"):
+		return String(_combat_adapter.get_style_label(fighter))
+	return ""
 
 
 # Display name for a fighter handle ("Kael", "Ryka", "Veil Guard").
