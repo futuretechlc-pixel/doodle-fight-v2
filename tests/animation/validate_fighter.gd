@@ -66,6 +66,11 @@ var _fighters: Array[Node] = []
 # copies its bone in _process, so its position only reflects a new pose
 # after a frame has ticked.
 var _swing_tests: Array[Dictionary] = []
+# Socket-follow tests recorded on frame 2 and checked on frame 4, with the
+# swing tests: the socket only reflects the bone's rest pose once the bone
+# globals have flushed (an extra frame now that the bones are actually
+# posed at rest instead of sitting at the fighter origin).
+var _socket_tests: Array[Dictionary] = []
 var _frame: int = 0
 var _checks: int = 0
 var _passed: int = 0
@@ -88,11 +93,15 @@ func _initialize() -> void:
 
 
 # Waits two frames (so socket _process has synced to the hand bones),
-# runs every check, starts the swing tests, then waits until frame 4 for
-# the sockets to follow the new pose before finishing. Two frames of
-# delay are needed, not one: the bone globals flush at the end of the
-# frame the animation advanced in, the socket copies them in the next
-# frame's _process, and this check reads them in the frame after that.
+# runs every check, then waits until frame 3 to check the sockets and
+# start the swing tests, and until frame 5 to check the swings.
+# The socket-follow check runs on frame 3, not frame 2: the bone globals
+# flush at the end of the frame the animation advanced in and the socket
+# copies them in the next frame's _process, so on frame 2 the socket still
+# holds the pre-rest pose (the bones were at the fighter origin until the
+# rest pose was applied). It runs before the swing tests start, because
+# once the heavy attack plays the hand moves too fast for a 2 px check.
+# The swing check runs two frames after the attack starts, as before.
 func _process(_delta: float) -> bool:
 	_frame += 1
 	if _frame < 2:
@@ -101,7 +110,15 @@ func _process(_delta: float) -> bool:
 		for fighter in _fighters:
 			_check_fighter(fighter)
 		return false
-	if _frame < 4:
+	if _frame == 3:
+		for test in _socket_tests:
+			var socket: WeaponSocket = test["socket"]
+			var bone: Bone2D = test["bone"]
+			_check(socket.global_position.distance_to(bone.global_position) < 2.0, String(test["label"]) + ": socket follows bone " + String(test["socket_name"]))
+		for fighter in _fighters:
+			_start_swing_test(fighter)
+		return false
+	if _frame < 5:
 		return false
 	for test in _swing_tests:
 		var socket: WeaponSocket = test["socket"]
@@ -136,8 +153,11 @@ func _check_fighter(fighter: Node) -> void:
 		var bone: Bone2D = skeleton.find_child(bone_name, true, false)
 		var want_pos: Vector2 = REST_ORIGINS[bone_name]
 		_check(bone != null and bone.rest.origin.distance_to(want_pos) < 1.0, label + ": rest origin " + bone_name)
-	# Sockets exist and follow their hand bones (checked after two frames
-	# of socket _process, so the copy has definitely run).
+	# Sockets exist and follow their hand bones. Existence is checked now;
+	# the follow distance is recorded and checked on frame 3 (see
+	# _process): the socket only reflects the bone's rest pose once the
+	# bone globals have flushed, an extra frame now that the bones are
+	# posed at rest instead of sitting at the fighter origin.
 	for socket_name in ["WeaponSocket_R", "WeaponSocket_L", "WeaponSocket_SecondaryGrip"]:
 		var socket: WeaponSocket = controller.get_socket(socket_name)
 		_check(socket != null, label + ": socket exists " + socket_name)
@@ -145,7 +165,7 @@ func _check_fighter(fighter: Node) -> void:
 			continue
 		var bone_name := "hand_l" if socket_name != "WeaponSocket_R" else "hand_r"
 		var bone: Bone2D = skeleton.find_child(bone_name, true, false)
-		_check(socket.global_position.distance_to(bone.global_position) < 2.0, label + ": socket follows bone " + socket_name)
+		_socket_tests.append({"label": label, "socket": socket, "bone": bone, "socket_name": socket_name})
 	# Animations: every clip exists with the contract duration.
 	for anim_name: StringName in FighterAnimationData.CLIPS.keys():
 		_check(player.has_animation(anim_name), label + ": animation exists " + anim_name)
@@ -165,9 +185,19 @@ func _check_fighter(fighter: Node) -> void:
 	_check(fighter.scale.x == 1.0, label + ": body never mirrored")
 	controller.face_direction(1)
 	_check(container.scale.x == 1.0, label + ": faces right (container 1)")
-	# Weapon attachment holds during idle and during a heavy attack. The
-	# swing check itself runs on the next frame (see _process): the socket
-	# copies its bone in _process, so it needs a frame to follow the pose.
+	# The swing test starts on frame 3 (see _process), after the socket
+	# check, so the heavy attack does not move the hand before the socket
+	# has been checked against its bone.
+
+
+# Starts the swing test for one fighter: attaches a test blade, records
+# the socket's idle position, then jumps into the heavy attack. The swing
+# check itself runs on frame 5 (see _process): the socket copies its bone
+# in _process, so it needs a frame to follow the pose.
+func _start_swing_test(fighter: Node) -> void:
+	var label: String = fighter.name
+	var controller: FighterController = fighter.get_node("FighterController")
+	var player: AnimationPlayer = fighter.get_node("AnimationPlayer")
 	var socket_r: WeaponSocket = controller.get_socket("WeaponSocket_R")
 	var blade := Node2D.new()
 	blade.name = "test_blade"

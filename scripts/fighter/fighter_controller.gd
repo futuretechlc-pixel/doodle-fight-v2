@@ -86,6 +86,49 @@ const BONE_Z := {
 	"thigh_r": 5, "shin_r": 5, "foot_r": 5,
 }
 
+# Kael's artist part PNGs (Step 2 rig, docs/KAEL_RIG_SPEC.md §3). The files
+# live under assets/characters/kael/ and are uploaded via the GitHub web UI
+# — the connector cannot push binaries, so they may be absent on a fresh
+# checkout, and the factory is the fallback (see _kael_texture_file).
+const KAEL_TEXTURE_DIR := "res://assets/characters/kael/"
+# Bone -> artist PNG file. The artist's parts (2026-12-01, 16 transparent
+# PNGs, one scale for all): limbs (upper_arm, forearm, thigh, shin) are
+# long-axis X with the joint at the LEFT-MIDDLE edge; boot/fist/head/torso/
+# pelvis are upright as drawn. _front goes to the _r (front) bones, _back
+# (darkened 28%) to the _l (rear) bones. The torso is ONE image
+# (kael_torso_front.png) split at the waist into an upper and a lower half
+# (see assets/characters/kael/SPRITES.md). The Vesper Blade is not here:
+# it is a weapon, not a body part — its visual lives in
+# WeaponData.visual_texture_path and is spawned onto WeaponSocket_R by
+# _attach_equipped_weapon_visual.
+# "primary" is the texture dimension that maps to the bone length: "w" for
+# long-axis-X limbs, "h" for upright parts rotated 90 deg onto the bone.
+# "rot" is the sprite rotation: upright parts are rotated onto the bone
+# (their height becomes the bone length); limbs need none.
+const KAEL_BONE := {
+	"pelvis": {"file": "kael_pelvis_front.png", "primary": "h", "rot": PI * 0.5},
+	"spine_lower": {"file": "kael_torso_lower.png", "primary": "h", "rot": PI * 0.5},
+	"spine_upper": {"file": "kael_torso_upper.png", "primary": "h", "rot": PI * 0.5},
+	"head": {"file": "kael_head_front.png", "primary": "h", "rot": PI * 0.5},
+	"upper_arm_r": {"file": "kael_upper_arm_front.png", "primary": "w", "rot": 0.0},
+	"upper_arm_l": {"file": "kael_upper_arm_back.png", "primary": "w", "rot": 0.0},
+	"forearm_r": {"file": "kael_forearm_front.png", "primary": "w", "rot": 0.0},
+	"forearm_l": {"file": "kael_forearm_back.png", "primary": "w", "rot": 0.0},
+	"hand_r": {"file": "kael_fist_front.png", "primary": "w", "rot": 0.0},
+	"hand_l": {"file": "kael_fist_back.png", "primary": "w", "rot": 0.0},
+	"thigh_r": {"file": "kael_thigh_front.png", "primary": "w", "rot": 0.0},
+	"thigh_l": {"file": "kael_thigh_back.png", "primary": "w", "rot": 0.0},
+	"shin_r": {"file": "kael_shin_front.png", "primary": "w", "rot": 0.0},
+	"shin_l": {"file": "kael_shin_back.png", "primary": "w", "rot": 0.0},
+	"foot_r": {"file": "kael_boot_front.png", "primary": "w", "rot": 0.0},
+	"foot_l": {"file": "kael_boot_back.png", "primary": "w", "rot": 0.0},
+}
+# Bones with no artist art (hidden for Kael when the artist PNGs are
+# present). The head carries the scarf and the upper arm carries the
+# shoulder cap, so there is no separate neck or shoulder art. The factory
+# covers these bones when the PNGs are absent (fresh checkout).
+const KAEL_HIDDEN_BONES := ["neck", "shoulder_l", "shoulder_r"]
+
 # Runtime state. current_health/current_stamina are the values Package 3
 # reads and spends; this package only regenerates stamina and resets them.
 var current_health: float
@@ -114,11 +157,135 @@ func _ready() -> void:
 	_player = get_parent().get_node("AnimationPlayer") as AnimationPlayer
 	_state_machine = get_parent().get_node("FighterStateMachine") as FighterStateMachine
 	_assign_part_textures()
+	_attach_equipped_weapon_visual()
+	# The weapon socket's draw order follows the attack (contract §6):
+	# rear during the wind-up so the raised blade never crosses the
+	# face, front from the strike on so the blade reads over the arena
+	# background — at the scene default rear z -8 the blade hides behind
+	# the arena's opaque parallax. The _event_* methods stay pure (they
+	# only emit); these self-connections are the fighter's own
+	# presentation logic, wired here.
+	attack_started.connect(_on_attack_started_socket_rear)
+	trail_enable.connect(_on_trail_enable_socket_front)
+	attack_finished.connect(_on_attack_finished_socket_front)
+	_apply_rest_pose()
 	FighterAnimationBuilder.build(_player)
 	_state_machine.setup(self, _player)
 	_player.animation_finished.connect(_on_animation_finished)
 	reset_stats()
 	face_direction(facing_direction)
+
+
+# Vesper Blade visual (WeaponData.visual_texture_path): the blade PNG is
+# 419x59, grip at texture x~30, drawn pointing right. At scale 0.5 the
+# blade renders ~210 px long; the grip sits (419/2 - 30) * 0.5 = ~90 px
+# left of the texture centre, so shifting the sprite right by that puts
+# the grip in the fist (the socket origin). The sprite is a child of the
+# socket, so it follows hand_r through every pose, and the socket's
+# set_front (z -8 rear / 7 front) moves it with the strike.
+const VESPER_BLADE_SCALE := 0.5
+const VESPER_BLADE_GRIP_OFFSET := Vector2(90, 1)
+
+
+# Attaches the equipped weapon's visual to the right-hand socket, so any
+# normal scene run shows the blade with no capture-harness step. This
+# attaches the DEFAULT weapon (the Vesper Blade: WeaponController's
+# default when nothing is equipped), read from the weapon data's visual
+# slot — a weapon with no art (empty path) shows no visual. WHY here
+# and not in WeaponController: that class is a RefCounted with no
+# scene-tree access, while this controller owns the fighter's visuals
+# and sockets. WHY add_child, not socket.attach_weapon: the socket's
+# attach/detach API is the combat/harness path for temporary weapons
+# (the fighter validator attaches its test blade through it); the
+# permanent equipped visual is a scene child of the socket, so the
+# one-weapon rule and the validator are untouched. A follow-up wires
+# CombatManager.equip() to re-attach the visual when the weapon changes;
+# today only the Vesper Blade has art, so there is nothing to swap to.
+# The file is guarded with ResourceLoader.exists (the Kael PNG pattern):
+# on a fresh checkout without the uploaded PNGs the fighter simply has
+# no blade visual, never a load error. Every fighter gets the Vesper
+# Blade visual: it is the default weapon for all of them, and per-fighter
+# art does not exist yet.
+func _attach_equipped_weapon_visual() -> void:
+	var weapon := WeaponData.get_weapon(&"vesper_blade")
+	if weapon == null or weapon.visual_texture_path.is_empty():
+		return
+	if not ResourceLoader.exists(weapon.visual_texture_path):
+		return
+	var tex := ResourceLoader.load(weapon.visual_texture_path) as Texture2D
+	if tex == null:
+		return
+	var socket := get_socket("WeaponSocket_R")
+	if socket == null:
+		return
+	var blade := Sprite2D.new()
+	blade.name = "VesperBladeVisual"
+	blade.texture = tex
+	blade.scale = Vector2(VESPER_BLADE_SCALE, VESPER_BLADE_SCALE)
+	blade.position = VESPER_BLADE_GRIP_OFFSET
+	socket.add_child(blade)
+	# Guard default: front, so the blade reads at the fighter's side in
+	# idle and walk (at the scene default rear z -8 it hides behind the
+	# arena's opaque parallax background). Attacks switch it rear for
+	# the wind-up and front for the strike (see the signal connections
+	# in _ready).
+	socket.set_front(true)
+
+
+# Wind-up: the blade is raised back, so it goes behind the fighter (and
+# the arena background) instead of crossing the face. Fires on the
+# attack_started signal, which the clip's method track raises at t=0.
+func _on_attack_started_socket_rear(_attack_id: StringName) -> void:
+	_set_weapon_socket_front(false)
+
+
+# Strike: the blade is the focus, so it comes in front of the fighter
+# and the arena background. Fires on trail_enable (active window open).
+func _on_trail_enable_socket_front() -> void:
+	_set_weapon_socket_front(true)
+
+
+# Attack over: back to the guard default (front), so the blade stays
+# visible at the fighter's side in idle and walk. Fires on
+# attack_finished, which the clip raises at its end.
+func _on_attack_finished_socket_front(_attack_id: StringName) -> void:
+	_set_weapon_socket_front(true)
+
+
+# Switches the right-hand socket (the only one with a weapon visual
+# today) between front (z 7) and rear (z -8). No-op when no visual is
+# attached: the socket's draw order only matters once it holds a blade.
+# When twin/reaver visuals land, extend this to their sockets (via
+# WeaponController.active_sockets_for_attack).
+func _set_weapon_socket_front(is_front: bool) -> void:
+	var socket := get_socket("WeaponSocket_R")
+	if socket == null or socket.get_child_count() == 0:
+		return
+	socket.set_front(is_front)
+
+
+# Poses every Bone2D at its rest transform. The scene file stores only the
+# `rest` on each bone (no Node2D transform), so without this every bone
+# sits at the fighter origin and all part sprites pile up there; the rest
+# positions are what spread the skeleton into the fighter's shape.
+# Runs before the animation clips are built, so bones the clips never
+# move stay at rest and the clips' rest+delta keys land on a posed skeleton.
+func _apply_rest_pose() -> void:
+	if _skeleton == null:
+		return
+	_apply_rest_pose_recursive(_skeleton)
+
+
+# Recursive bone walk: copies each Bone2D's rest into its live transform
+# (the Node2D transform is the pose the sprites render from), then
+# descends so the whole chain is posed, not just the top bones.
+func _apply_rest_pose_recursive(node: Node) -> void:
+	for child in node.get_children():
+		if child is Bone2D:
+			# The rest is the bone's pose relative to its parent bone, and
+			# the live transform is the same space, so a plain copy poses it.
+			(child as Bone2D).transform = (child as Bone2D).rest
+		_apply_rest_pose_recursive(child)
 
 
 # Gravity, horizontal movement, jumping and stamina regen. Animation choice
@@ -231,13 +398,33 @@ func get_animation_player() -> AnimationPlayer:
 	return _player
 
 
-# Gives every bone's Sprite2D its generated texture, scale and draw order.
-# Textures come from the factory (no committed PNGs in the prototype);
-# the sprite is centred on the bone segment and stretched slightly past
-# both joints so limbs never show gaps.
+# Loads a Kael PNG by file name, or null when the file is not present.
+# Null is not an error: it means "use the factory texture", which keeps
+# the game running on branches where the PNGs have not been uploaded yet.
+static func _kael_texture_file(file_name: String) -> Texture2D:
+	var path: String = KAEL_TEXTURE_DIR + file_name
+	if not ResourceLoader.exists(path):
+		return null
+	return ResourceLoader.load(path) as Texture2D
+
+
+# Gives every bone's Sprite2D its texture, scale and draw order.
+# Kael uses the artist's PNGs (Step 2 rig) when they are present; every
+# other fighter — and Kael before the PNGs land on the branch — uses the
+# generated factory texture. The sprite is centred on the bone segment and
+# stretched slightly past both joints so limbs never show gaps.
 func _assign_part_textures() -> void:
 	var bones: Array[Bone2D] = []
 	_collect_bones(_skeleton, bones)
+	# The head file is the canary: if it is present, the whole artist set
+	# is present and Kael uses it (neck and shoulders hidden, since the
+	# head carries the scarf and the upper arm carries the shoulder cap).
+	# If it is absent, Kael falls back to the factory for every bone,
+	# neck and shoulders included, so the game still runs while the PNGs
+	# are being uploaded (they arrive via web UI, not the connector).
+	var kael_art := false
+	if character_id == "kael":
+		kael_art = _kael_texture_file(String(KAEL_BONE["head"]["file"])) != null
 	for bone in bones:
 		var bone_name := bone.name
 		if not BONE_PART.has(bone_name):
@@ -245,10 +432,41 @@ func _assign_part_textures() -> void:
 		var sprite := _find_sprite(bone)
 		if sprite == null:
 			continue
+		# No separate neck or shoulder art: hide those sprites for Kael
+		# (the head's scarf and the upper arm's shoulder cap cover them).
+		# Give them the factory texture anyway (and hide them) so the
+		# "sprite has texture" validator check still passes; an invisible
+		# sprite never renders, so the factory texture is never seen.
+		if kael_art and bone_name in KAEL_HIDDEN_BONES:
+			var part_hidden: StringName = BONE_PART[bone_name]
+			sprite.texture = SilhouetteFactory.texture_for(part_hidden, character_id, accent_color)
+			sprite.visible = false
+			continue
 		var part: StringName = BONE_PART[bone_name]
-		sprite.texture = SilhouetteFactory.texture_for(part, character_id, accent_color)
 		var size: Vector2 = PART_SIZE[bone_name]
-		sprite.scale = Vector2(size.y / SilhouetteFactory.CANVAS_SIZE * JOINT_OVERLAP, size.x / SilhouetteFactory.CANVAS_SIZE)
+		# Kael's PNG wins when the file exists; otherwise the factory
+		# texture is the fallback, so the game still runs while the PNGs
+		# are being uploaded (they arrive via web UI, not the connector).
+		var tex: Texture2D = null
+		if kael_art and KAEL_BONE.has(bone_name):
+			tex = _kael_texture_file(String(KAEL_BONE[bone_name]["file"]))
+		if tex == null:
+			sprite.texture = SilhouetteFactory.texture_for(part, character_id, accent_color)
+			sprite.scale = Vector2(size.y / SilhouetteFactory.CANVAS_SIZE * JOINT_OVERLAP, size.x / SilhouetteFactory.CANVAS_SIZE)
+			sprite.rotation = 0.0
+		else:
+			# The artist's parts are drawn at one consistent scale, so a
+			# UNIFORM scale preserves the anatomy (no squash or stretch):
+			# the primary dimension (texture width for long-axis-X limbs,
+			# texture height for upright parts rotated onto the bone) maps
+			# to the bone length, stretched slightly past both joints.
+			sprite.texture = tex
+			var cfg: Dictionary = KAEL_BONE[bone_name]
+			var primary: String = String(cfg["primary"])
+			var div: float = float(tex.get_width()) if primary == "w" else float(tex.get_height())
+			var s: float = size.y / div * JOINT_OVERLAP
+			sprite.scale = Vector2(s, s)
+			sprite.rotation = float(cfg["rot"])
 		sprite.position = Vector2(size.y * 0.5, 0.0)
 		sprite.z_index = int(BONE_Z[bone_name])
 
