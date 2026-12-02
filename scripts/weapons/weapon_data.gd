@@ -47,6 +47,12 @@ const WEAPON_IDS: Array[StringName] = [&"vesper_blade", &"twin_fangs", &"iron_re
 @export var weapon_mass: float = 1.0
 # Energy colour of the weapon's trail and sparks (GDD §10 palette).
 @export var trail_color: Color = Color("42E9FF")
+# Path to the weapon's visual (e.g. the Vesper Blade PNG), or empty when
+# the weapon has no art yet. The fighter controller spawns a Sprite2D
+# from this on the weapon's socket (see FighterController's weapon
+# visual); empty means "no visual", never a fallback texture, so a
+# weapon without art stays invisible rather than showing the wrong blade.
+@export var visual_texture_path: String = ""
 # Effect family for Package 4 (all three are "slash" in the prototype;
 # the hit category itself comes from the resolved hit, not this field).
 @export var hit_effect_type: String = "slash"
@@ -71,6 +77,7 @@ static func vesper_blade() -> WeaponData:
 	weapon.guard_damage = 15.0
 	weapon.weapon_mass = 1.0
 	weapon.trail_color = Color("42E9FF")
+	weapon.visual_texture_path = "res://assets/characters/kael/kael_blade_front.png"
 	weapon.hit_effect_type = "slash"
 	weapon.light_attacks = [&"vesper_light_1", &"vesper_light_2"]
 	weapon.heavy_attacks = [&"vesper_heavy"]

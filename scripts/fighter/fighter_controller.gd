@@ -98,8 +98,9 @@ const KAEL_TEXTURE_DIR := "res://assets/characters/kael/"
 # (darkened 28%) to the _l (rear) bones. The torso is ONE image
 # (kael_torso_front.png) split at the waist into an upper and a lower half
 # (see assets/characters/kael/SPRITES.md). The Vesper Blade is not here:
-# weapons have no texture slot yet (scripts/weapons/weapon_data.gd is pure
-# data), so the blade PNG waits for a weapon visual in Package 3's area.
+# it is a weapon, not a body part — its visual lives in
+# WeaponData.visual_texture_path and is spawned onto WeaponSocket_R by
+# _attach_equipped_weapon_visual.
 # "primary" is the texture dimension that maps to the bone length: "w" for
 # long-axis-X limbs, "h" for upright parts rotated 90 deg onto the bone.
 # "rot" is the sprite rotation: upright parts are rotated onto the bone
@@ -184,12 +185,111 @@ func _ready() -> void:
 	_state_machine = get_parent().get_node("FighterStateMachine") as FighterStateMachine
 	var kael_art := _assign_part_textures()
 	_add_kael_collar(kael_art)
+	_attach_equipped_weapon_visual()
+	# The weapon socket's draw order follows the attack (contract §6):
+	# rear during the wind-up so the raised blade never crosses the
+	# face, front from the strike on so the blade reads over the arena
+	# background — at the scene default rear z -8 the blade hides behind
+	# the arena's opaque parallax. The _event_* methods stay pure (they
+	# only emit); these self-connections are the fighter's own
+	# presentation logic, wired here.
+	attack_started.connect(_on_attack_started_socket_rear)
+	trail_enable.connect(_on_trail_enable_socket_front)
+	attack_finished.connect(_on_attack_finished_socket_front)
 	_apply_rest_pose()
 	FighterAnimationBuilder.build(_player)
 	_state_machine.setup(self, _player)
 	_player.animation_finished.connect(_on_animation_finished)
 	reset_stats()
 	face_direction(facing_direction)
+
+
+# Vesper Blade visual (WeaponData.visual_texture_path): the blade PNG is
+# 419x59, grip at texture x~30, drawn pointing right. At scale 0.5 the
+# blade renders ~210 px long; the grip sits (419/2 - 30) * 0.5 = ~90 px
+# left of the texture centre, so shifting the sprite right by that puts
+# the grip in the fist (the socket origin). The sprite is a child of the
+# socket, so it follows hand_r through every pose, and the socket's
+# set_front (z -8 rear / 7 front) moves it with the strike.
+const VESPER_BLADE_SCALE := 0.5
+const VESPER_BLADE_GRIP_OFFSET := Vector2(90, 1)
+
+
+# Attaches the equipped weapon's visual to the right-hand socket, so any
+# normal scene run shows the blade with no capture-harness step. This
+# attaches the DEFAULT weapon (the Vesper Blade: WeaponController's
+# default when nothing is equipped), read from the weapon data's visual
+# slot — a weapon with no art (empty path) shows no visual. WHY here
+# and not in WeaponController: that class is a RefCounted with no
+# scene-tree access, while this controller owns the fighter's visuals
+# and sockets. WHY add_child, not socket.attach_weapon: the socket's
+# attach/detach API is the combat/harness path for temporary weapons
+# (the fighter validator attaches its test blade through it); the
+# permanent equipped visual is a scene child of the socket, so the
+# one-weapon rule and the validator are untouched. A follow-up wires
+# CombatManager.equip() to re-attach the visual when the weapon changes;
+# today only the Vesper Blade has art, so there is nothing to swap to.
+# The file is guarded with ResourceLoader.exists (the Kael PNG pattern):
+# on a fresh checkout without the uploaded PNGs the fighter simply has
+# no blade visual, never a load error. Every fighter gets the Vesper
+# Blade visual: it is the default weapon for all of them, and per-fighter
+# art does not exist yet.
+func _attach_equipped_weapon_visual() -> void:
+	var weapon := WeaponData.get_weapon(&"vesper_blade")
+	if weapon == null or weapon.visual_texture_path.is_empty():
+		return
+	if not ResourceLoader.exists(weapon.visual_texture_path):
+		return
+	var tex := ResourceLoader.load(weapon.visual_texture_path) as Texture2D
+	if tex == null:
+		return
+	var socket := get_socket("WeaponSocket_R")
+	if socket == null:
+		return
+	var blade := Sprite2D.new()
+	blade.name = "VesperBladeVisual"
+	blade.texture = tex
+	blade.scale = Vector2(VESPER_BLADE_SCALE, VESPER_BLADE_SCALE)
+	blade.position = VESPER_BLADE_GRIP_OFFSET
+	socket.add_child(blade)
+	# Guard default: front, so the blade reads at the fighter's side in
+	# idle and walk (at the scene default rear z -8 it hides behind the
+	# arena's opaque parallax background). Attacks switch it rear for
+	# the wind-up and front for the strike (see the signal connections
+	# in _ready).
+	socket.set_front(true)
+
+
+# Wind-up: the blade is raised back, so it goes behind the fighter (and
+# the arena background) instead of crossing the face. Fires on the
+# attack_started signal, which the clip's method track raises at t=0.
+func _on_attack_started_socket_rear(_attack_id: StringName) -> void:
+	_set_weapon_socket_front(false)
+
+
+# Strike: the blade is the focus, so it comes in front of the fighter
+# and the arena background. Fires on trail_enable (active window open).
+func _on_trail_enable_socket_front() -> void:
+	_set_weapon_socket_front(true)
+
+
+# Attack over: back to the guard default (front), so the blade stays
+# visible at the fighter's side in idle and walk. Fires on
+# attack_finished, which the clip raises at its end.
+func _on_attack_finished_socket_front(_attack_id: StringName) -> void:
+	_set_weapon_socket_front(true)
+
+
+# Switches the right-hand socket (the only one with a weapon visual
+# today) between front (z 7) and rear (z -8). No-op when no visual is
+# attached: the socket's draw order only matters once it holds a blade.
+# When twin/reaver visuals land, extend this to their sockets (via
+# WeaponController.active_sockets_for_attack).
+func _set_weapon_socket_front(is_front: bool) -> void:
+	var socket := get_socket("WeaponSocket_R")
+	if socket == null or socket.get_child_count() == 0:
+		return
+	socket.set_front(is_front)
 
 
 # Poses every Bone2D at its rest transform. The scene file stores only the
