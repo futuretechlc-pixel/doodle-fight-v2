@@ -69,6 +69,19 @@ var _parry_paid: Dictionary = {}
 # Fighter instance id -> last AnimationPlayer clip seen (parry detection
 # backstop; the primary path is the animation_started signal).
 var _last_clip: Dictionary = {}
+# Style rating (SF2 feel analysis §1.5, §8 principle 4): one tracker per
+# fighter, rewarding varied landed hits and punishing blocked hits and
+# passivity. The tracker itself is dependency-free (StyleRating,
+# RefCounted, no nodes); the manager only owns one per fighter and feeds
+# it from the real hit flow. The script has no class_name, so it is
+# loaded with preload instead of referenced by name.
+const StyleRatingScript := preload("res://scripts/combat/style_rating.gd")
+# Fighter instance id -> StyleRating tracker for that fighter.
+var _style_ratings: Dictionary = {}
+# Fighter instance id -> idle seconds accumulated since that fighter's
+# last resolved hit (see _tick_style_idle for why whole seconds are
+# flushed instead of every frame's delta).
+var _style_idle: Dictionary = {}
 # Fighter instance id -> true once the fighter is defeated.
 var _defeated: Dictionary = {}
 # Fighters owed a victory clip: the state machine refuses play_victory
@@ -120,6 +133,9 @@ func _process(delta: float) -> void:
 			_pending_victory.erase(fighter)
 			continue
 		_play_victory(fighter)
+	# Style decay: a live fighter's rating falls while they land
+	# nothing (see _tick_style_idle for the whole-second flushing).
+	_tick_style_idle(delta)
 
 
 # Polls active hitboxes for overlaps (the backstop for area_entered).
@@ -337,6 +353,9 @@ func resolve_hit(attacker, defender, attack_id: StringName) -> void:
 		hit_data.final_damage = 0.0
 		_emit_attack_connected(attacker, defender, hit_data)
 		_emit_fighter_parried(defender)
+		# Style rating: a parried hit never lands, so it scores like a
+		# blocked hit — the attack was stopped, not rewarded.
+		_record_style_hit(attacker, attack_id, true)
 		_parry.note_successful_parry(defender)
 		_stamina.restore_parry(defender)
 		_play_hit_reaction(attacker, true)
@@ -364,6 +383,12 @@ func resolve_hit(attacker, defender, attack_id: StringName) -> void:
 			_play_hit_reaction(defender, false)
 			if defender.has_method("set_blocking"):
 				defender.set_blocking(false)
+	# Style rating: every resolved hit scores the attacker — a blocked
+	# hit costs points, a clean hit rewards attack variety (StyleRating).
+	# Recorded here, before the lethal early-return below, so the
+	# killing blow counts toward the rating too. (A parried hit is
+	# recorded the same way in the parry branch above.)
+	_record_style_hit(attacker, attack_id, blocked)
 	_set_stat(defender, "current_health", maxf(0.0, health - float(hit_data.final_damage)))
 	_emit_fighter_damaged(defender, float(hit_data.final_damage))
 	if lethal:
@@ -406,8 +431,86 @@ func reset_fighter_state(fighter) -> void:
 	_last_clip.erase(_fighter_key(fighter))
 	_defeated.erase(_fighter_key(fighter))
 	_hits_this_attack.erase(_fighter_key(fighter))
+	# A full combat reset also resets the style rating (same fresh
+	# state a new round starts from — see reset_style_rating).
+	reset_style_rating(fighter)
 	if _hitbox != null:
 		_hitbox.disable_hitbox(fighter)
+
+
+# --- Style rating ------------------------------------------------------------
+
+# The style tracker for a fighter, created on first use (a fighter
+# that never attacks still has a tracker — at 0 points, STEADY — so
+# the HUD can always read a label for either side).
+func get_style_rating(fighter):
+	if fighter == null:
+		return null
+	var key = _fighter_key(fighter)
+	if not _style_ratings.has(key):
+		_style_ratings[key] = StyleRatingScript.new()
+	return _style_ratings[key]
+
+
+# The display label for a fighter's current style tier ("STEADY" ..
+# "LEGENDARY!"). Unknown fighters read as STEADY, the fresh rating.
+func get_style_label(fighter) -> String:
+	var rating = get_style_rating(fighter)
+	if rating == null:
+		return "STEADY"
+	return String(rating.get_label())
+
+
+# Current style points for a fighter (0 for unknown fighters).
+func get_style_points(fighter) -> int:
+	var rating = get_style_rating(fighter)
+	if rating == null:
+		return 0
+	return int(rating.get_points())
+
+
+# Resets a fighter's style rating and idle clock (e.g. at round start:
+# SF2-style labels escalate during a round, so each round starts
+# fresh at STEADY).
+func reset_style_rating(fighter) -> void:
+	if fighter == null:
+		return
+	var rating = get_style_rating(fighter)
+	if rating != null:
+		rating.reset()
+	_style_idle[_fighter_key(fighter)] = 0.0
+
+
+# Scores one resolved hit for the attacker and restarts their idle
+# clock: a hit ends the idle stretch, so the partial second accumulated
+# since the previous hit never decays (the fighter was not passive).
+func _record_style_hit(attacker, attack_id: StringName, blocked: bool) -> void:
+	get_style_rating(attacker).record_hit(String(attack_id), blocked)
+	_style_idle[_fighter_key(attacker)] = 0.0
+
+
+# Decays every live fighter's style rating while they land nothing.
+# The decay only runs while the fight is live (both fighters registered
+# and neither defeated): no decay during the round break or after a
+# defeat, when neither fighter can score anyway.
+# Whole seconds only: StyleRating.record_idle ceils its per-call decay
+# (ceil(delta * 3)), so calling it every frame at 60 fps would decay
+# 1 point per frame — 60/s, twenty times the designed 3/s. Idle time is
+# accumulated per fighter and flushed one whole second at a time, which
+# keeps the tracker's own 3/s rate and leaves the module untouched.
+func _tick_style_idle(delta: float) -> void:
+	if delta <= 0.0:
+		return
+	for fighter in _fighters:
+		var opponent = get_opponent(fighter)
+		if opponent == null or is_defeated(fighter) or is_defeated(opponent):
+			continue
+		var key = _fighter_key(fighter)
+		var idle: float = float(_style_idle.get(key, 0.0)) + delta
+		while idle >= 1.0:
+			get_style_rating(fighter).record_idle(1.0)
+			idle -= 1.0
+		_style_idle[key] = idle
 
 
 # --- Fighter signal handlers ---------------------------------------------------
