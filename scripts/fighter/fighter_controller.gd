@@ -186,6 +186,12 @@ var _blocking: bool = false
 # the walk velocity so a shove and a held walk input add instead of
 # overwriting each other.
 var _knockback_velocity: Vector2 = Vector2.ZERO
+# The damage-flash shader (res://shaders/damage_flash.gdshader): a
+# pass-through at rest (damage_flash 0, rim_strength 0) that only mixes the
+# sprite toward white while a hit flash is active. One material per fighter,
+# so flashing one fighter never flashes the other (a shared material would).
+const DAMAGE_FLASH_SHADER: Shader = preload("res://shaders/damage_flash.gdshader")
+var _damage_flash_material: ShaderMaterial = null
 
 
 # Wires the fighter up: part textures, animation clips, state machine.
@@ -197,6 +203,7 @@ func _ready() -> void:
 	_player = get_parent().get_node("AnimationPlayer") as AnimationPlayer
 	_state_machine = get_parent().get_node("FighterStateMachine") as FighterStateMachine
 	var kael_art := _assign_part_textures()
+	_assign_damage_flash_material()
 	_add_kael_collar(kael_art)
 	_attach_equipped_weapon_visual()
 	_add_temporary_dummy_label()
@@ -593,6 +600,26 @@ func _assign_part_textures() -> bool:
 		sprite.position = Vector2(size.y * 0.5, 0.0)
 		sprite.z_index = int(BONE_Z[bone_name])
 	return kael_art
+
+
+## Gives every bone sprite the damage-flash shader so a hit can flash the
+## fighter white. Without a ShaderMaterial carrying the flash_strength
+## uniform, DamageFlash finds nothing to flash and the target flash silently
+## never plays in a real duel (the validators use a fixture shader, so they
+## never caught it). The shader is a pass-through at rest, so the approved
+## look is unchanged; the material is per-fighter so one fighter's flash
+## never lights the other.
+func _assign_damage_flash_material() -> void:
+	_damage_flash_material = ShaderMaterial.new()
+	_damage_flash_material.shader = DAMAGE_FLASH_SHADER
+	var bones: Array[Bone2D] = []
+	_collect_bones(_skeleton, bones)
+	for bone in bones:
+		var sprite := _find_sprite(bone)
+		if sprite == null:
+			continue
+		if sprite.material == null:
+			sprite.material = _damage_flash_material
 
 
 # Adds Kael's chin collar: a code-drawn Polygon2D (dark navy, the art's

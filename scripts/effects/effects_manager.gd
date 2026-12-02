@@ -349,9 +349,17 @@ func _play_bundle(config: HitEffectConfig, at_position: Vector2, direction: Vect
 	_spawn_impact(config, at_position, direction, accent)
 	if not _reduced_flashing:
 		screen_flash.flash(config.screen_flash_alpha, config.flash_duration)
-	if defender is CanvasItem:
+	# The defender handle is the FighterController (a plain Node), so the
+	# target flash needs the fighter's visual root — the same resolution the
+	# squash uses. Checking `defender is CanvasItem` directly never fires
+	# for a real fighter (the controller is not a CanvasItem), so without
+	# this the damage flash silently never played in a real duel.
+	var flash_target: CanvasItem = _visual_root_for(defender) as CanvasItem
+	if flash_target == null and defender is CanvasItem:
+		flash_target = defender as CanvasItem
+	if flash_target != null:
 		var damage_scale: float = REDUCED_FLASH_DAMAGE_SCALE if _reduced_flashing else 1.0
-		damage_flash.flash(defender as CanvasItem, IMPACT_WHITE, config.flash_duration, config.invert_target_flash, damage_scale)
+		damage_flash.flash(flash_target, IMPACT_WHITE, config.flash_duration, config.invert_target_flash, damage_scale)
 	for sound_id: StringName in config.sound_ids:
 		combat_audio.play(sound_id)
 
