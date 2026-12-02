@@ -11,7 +11,8 @@
 ; the duel still runs (timer and timeout work), but defeats are only
 ; detected once an adapter is connected.
 ; No arena floor is in this scene: Package 2's Broken Sanctum provides
-; it, and the spawn y (500) must sit on its floor line.
+; it, and the spawn y (560 = BrokenSanctumArena.GROUND_Y) must sit on
+; its floor line, so both fighters' feet are on the floor from frame 0.
 ; Contract reference: docs/FIGHTER_CONTRACT.md §7 (fighter paths),
 ; COMBAT-CONTRACT.md §4 (folder structure).
 
@@ -27,13 +28,13 @@ script = ExtResource("1_dm")
 player_fighter_path = NodePath("PlayerFighter/FighterController")
 enemy_fighter_path = NodePath("EnemyFighter/FighterController")
 effects_manager_path = NodePath("CombatEffects")
-player_spawn = Vector2(390, 500)
-enemy_spawn = Vector2(890, 500)
+player_spawn = Vector2(390, 560)
+enemy_spawn = Vector2(890, 560)
 
 [node name="PlayerFighter" parent="." instance=ExtResource("2_kael")]
-position = Vector2(390, 500)
+position = Vector2(390, 560)
 
 [node name="EnemyFighter" parent="." instance=ExtResource("3_vg")]
-position = Vector2(890, 500)
+position = Vector2(890, 560)
 
 [node name="CombatEffects" parent="." instance=ExtResource("4_fx")]

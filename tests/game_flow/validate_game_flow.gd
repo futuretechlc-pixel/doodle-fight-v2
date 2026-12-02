@@ -53,6 +53,7 @@ var _passed: int = 0
 # Runs every test, then prints the result line and exits.
 func _initialize() -> void:
 	seed(7)
+	_test_spawns_on_arena_floor()
 	_test_practice_no_timer()
 	_test_practice_regen_and_reset()
 	_test_duel_timer_90()
@@ -108,6 +109,19 @@ func _kill(combat: MockCombatManager, attacker: MockFighter, victim: MockFighter
 	victim.blocking = false
 	victim.parry_window_remaining = 0.0
 	combat.resolve_hit(attacker, victim, &"vesper_heavy")
+
+
+# Round 4 spawn fix: both managers' default spawns must sit ON the
+# arena floor (BrokenSanctumArena.GROUND_Y is 560; a fighter's origin
+# is its feet), so neither fighter hovers and falls at round start.
+# Was 500 — 60 px above the floor, ~0.3 s of falling every round.
+func _test_spawns_on_arena_floor() -> void:
+	var duel := DuelManager.new()
+	var practice := PracticeManager.new()
+	_check(duel.player_spawn.y == 560.0, "spawn floor: duel player spawn y is the floor (560), got %.0f" % duel.player_spawn.y)
+	_check(duel.enemy_spawn.y == 560.0, "spawn floor: duel enemy spawn y is the floor (560), got %.0f" % duel.enemy_spawn.y)
+	_check(practice.player_spawn.y == 560.0, "spawn floor: practice player spawn y is the floor (560), got %.0f" % practice.player_spawn.y)
+	_check(practice.enemy_spawn.y == 560.0, "spawn floor: practice enemy spawn y is the floor (560), got %.0f" % practice.enemy_spawn.y)
 
 
 # Brief §14 test 10: practice mode has no timer — after two minutes of
