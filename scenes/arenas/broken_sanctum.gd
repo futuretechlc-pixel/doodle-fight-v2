@@ -56,6 +56,11 @@ func _process(delta: float) -> void:
 		_parallax.update_framing(_camera.position, _camera.zoom)
 
 # Entry point for external game flow/combat controllers to mount fighters into the arena.
+# get_spawn_position returns a GLOBAL (world) position, but the fighter
+# is parented to _fighter_container, so its position is LOCAL to the
+# container. The global spawn must be converted to container-local
+# space; assigning the global position directly double-counts the
+# container offset (640, 560) and lands the fighter off-screen.
 func mount_fighter(fighter_node: Node2D, slot_index: int = 0) -> void:
 	if fighter_node == null or _fighter_container == null:
 		return
@@ -63,7 +68,7 @@ func mount_fighter(fighter_node: Node2D, slot_index: int = 0) -> void:
 	if fighter_node.get_parent() != null:
 		fighter_node.get_parent().remove_child(fighter_node)
 	_fighter_container.add_child(fighter_node)
-	fighter_node.position = get_spawn_position(slot_index)
+	fighter_node.position = _fighter_container.to_local(get_spawn_position(slot_index))
 
 # Returns world coordinates for fighter slots (0 = left spawn, 1 = right spawn, otherwise stage center).
 func get_spawn_position(slot_index: int) -> Vector2:
