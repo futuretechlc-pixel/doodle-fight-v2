@@ -34,8 +34,12 @@ const DEFEAT_RESET_DELAY := 1.5
 @export var combat_adapter_path: NodePath = NodePath("")
 @export var effects_manager_path: NodePath = NodePath("")
 @export var hud_path: NodePath = NodePath("")
-@export var player_spawn: Vector2 = Vector2(390, 500)
-@export var enemy_spawn: Vector2 = Vector2(890, 500)
+# Round spawns. The y is the arena floor (BrokenSanctumArena.GROUND_Y
+# is 560; a fighter's origin is its feet, so y 560 puts both fighters'
+# feet on the floor from the first frame — was 500, 60 px above the
+# floor, so both fighters fell for ~0.3 s at the start of every round).
+@export var player_spawn: Vector2 = Vector2(390, 560)
+@export var enemy_spawn: Vector2 = Vector2(890, 560)
 # Enemy tuning (an EnemyAIConfig). Null falls back to a default config
 # built in setup(): EnemyAIConfig.new() carries the documented default
 # tuning in its @export defaults, so no .tres preset is needed. (No
