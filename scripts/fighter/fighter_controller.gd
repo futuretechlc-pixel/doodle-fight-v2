@@ -186,6 +186,7 @@ func _ready() -> void:
 	var kael_art := _assign_part_textures()
 	_add_kael_collar(kael_art)
 	_attach_equipped_weapon_visual()
+	_add_temporary_dummy_label()
 	# The weapon socket's draw order follows the attack (contract §6):
 	# rear during the wind-up so the raised blade never crosses the
 	# face, front from the strike on so the blade reads over the arena
@@ -231,10 +232,18 @@ const VESPER_BLADE_GRIP_OFFSET := Vector2(90, 1)
 # today only the Vesper Blade has art, so there is nothing to swap to.
 # The file is guarded with ResourceLoader.exists (the Kael PNG pattern):
 # on a fresh checkout without the uploaded PNGs the fighter simply has
-# no blade visual, never a load error. Every fighter gets the Vesper
-# Blade visual: it is the default weapon for all of them, and per-fighter
-# art does not exist yet.
+# no blade visual, never a load error. KAEL ONLY (Round 4 fix): the
+# Vesper Blade is Kael's weapon and its PNG is Kael's art. The logical
+# default weapon is the Vesper Blade for every fighter (WeaponController
+# hands it out when nothing was equipped), but rendering it on everyone
+# put Kael's blade in the Veil Guard's hand — a grey factory placeholder
+# carrying a hero weapon. So the visual attaches only when this fighter
+# IS Kael; Veil Guard and Ryka get no blade visual at all. When
+# per-fighter weapon art lands, key this off the equipped weapon
+# (CombatManager.get_weapon) instead of the character id.
 func _attach_equipped_weapon_visual() -> void:
+	if character_id != "kael":
+		return
 	var weapon := WeaponData.get_weapon(&"vesper_blade")
 	if weapon == null or weapon.visual_texture_path.is_empty():
 		return
@@ -258,6 +267,45 @@ func _attach_equipped_weapon_visual() -> void:
 	# the wind-up and front for the strike (see the signal connections
 	# in _ready).
 	socket.set_front(true)
+
+
+# Veil Guard is a TEMPORARY DUMMY (Round 4 fix, option b — its own proper
+# look is not feasible: no artist art exists for Veil Guard). It renders
+# as the grey factory silhouette, and it must read as a stand-in, not a
+# finished character — so it carries an in-game "TEMP DUMMY" tag above
+# its head. The label is a direct child of the fighter root, never of
+# the SkeletonContainer, so facing flips never mirror it. Remove this
+# when real Veil Guard art lands (and give it its own weapon visual
+# then, not Kael's blade — see _attach_equipped_weapon_visual).
+const DUMMY_LABEL_TEXT := "TEMP DUMMY"
+const DUMMY_LABEL_COLOR := Color(1.0, 0.85, 0.2)
+const DUMMY_LABEL_FONT_SIZE := 28
+const DUMMY_LABEL_POSITION := Vector2(-85, -258)
+const DUMMY_LABEL_SIZE := Vector2(170, 36)
+
+
+func _add_temporary_dummy_label() -> void:
+	if character_id != "veil_guard":
+		return
+	var label := Label.new()
+	label.name = "DummyLabel"
+	label.text = DUMMY_LABEL_TEXT
+	label.position = DUMMY_LABEL_POSITION
+	label.size = DUMMY_LABEL_SIZE
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", DUMMY_LABEL_FONT_SIZE)
+	label.add_theme_color_override("font_color", DUMMY_LABEL_COLOR)
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	label.add_theme_constant_override("outline_size", 6)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Deferred: _ready runs while the fighter root is still setting up
+	# its children, so a direct add_child to the parent fails ("parent
+	# node is busy"). The deferred add lands on the idle flush of this
+	# same frame, before the first rendered frame, so the tag is there
+	# from frame 0. (Adding to the weapon socket instead would work
+	# directly — the socket is not busy — but the tag belongs to the
+	# fighter, not to a hand, and must never flip with the skeleton.)
+	get_parent().add_child.call_deferred(label)
 
 
 # Wind-up: the blade is raised back, so it goes behind the fighter (and
