@@ -32,6 +32,19 @@ func setup(controller: FighterController, player: AnimationPlayer) -> void:
 	_change_state(State.IDLE, FighterAnimationData.Anim.IDLE)
 
 
+# Resets the fighter to the idle state, leaving DEATH and any
+# one-shot (attack, hit, knockback) behind. Used by
+# FighterController.reset_stats on round reset: without it a fighter
+# defeated in round 1 stays in DEATH for the whole of round 2, because
+# DEATH is a terminal state (update() returns early and never leaves
+# it), even though health and stamina were restored.
+func reset() -> void:
+	_in_one_shot = false
+	_one_shot_next = State.IDLE
+	current_attack = &""
+	_change_state(State.IDLE, FighterAnimationData.Anim.IDLE)
+
+
 # Picks the loop state from the physics context. One-shot states keep
 # control until their clip finishes; DEATH never leaves.
 func update(_delta: float, ctx: Dictionary) -> void:
