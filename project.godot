@@ -9,6 +9,8 @@ config_version=5
 
 config/name="VEILBREAK"
 config/description="VEILBREAK — 2D weapon-based fighting game. Scaffold only — gameplay slices land per the GDD (docs/VEILBREAK-GDD.md)."
+config/icon="res://icon.svg"
+run/main_scene="res://scenes/ui/main_menu.tscn"
 run/low_processor_usage_mode=true
 
 [display]
@@ -28,3 +30,6 @@ common/physics_ticks_per_second=60
 
 renderer/rendering_method="mobile"
 renderer/rendering_method.mobile="gl_compatibility"
+; ETC2/ASTC VRAM compression for Android textures (the first export
+; failed without it — mobile GPUs need a compressed texture format).
+textures/vram_compression/import_etc2_astc=true
